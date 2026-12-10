@@ -17,8 +17,10 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.ui.Model;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -29,6 +31,8 @@ import java.util.stream.Collectors;
 @ControllerAdvice
 @RequiredArgsConstructor
 public class GlobalModelAdvice {
+
+    public static final String AVATAR_POR_DEFECTO = "/uploads/no-profile-picture/user-icon.jpg";
 
     private final CarritoService carritoService;
     private final NotificacionService notificacionService;
@@ -59,6 +63,19 @@ public class GlobalModelAdvice {
             return carritoService.items();
         } catch (RuntimeException e) {
             return java.util.Collections.emptyList();
+        }
+    }
+
+    @ModelAttribute("carritoCantidades")
+    public Map<Long, Integer> carritoCantidades() {
+        try {
+            Map<Long, Integer> cantidades = new HashMap<>();
+            for (CarritoItemDTO item : carritoService.items()) {
+                cantidades.put(item.getPlantId(), item.getCantidad());
+            }
+            return cantidades;
+        } catch (RuntimeException e) {
+            return Map.of();
         }
     }
 
@@ -157,31 +174,13 @@ public class GlobalModelAdvice {
             if (usuario == null) {
                 return "";
             }
-            // Si el usuario subió una foto de perfil, se muestra esa; si no, un avatar
-            // SVG generado con la inicial del nombre.
+            // Si el usuario subió una foto de perfil, se muestra esa; si no, la imagen por defecto.
             if (usuario.getAvatarUrl() != null && !usuario.getAvatarUrl().isBlank()) {
                 return usuario.getAvatarUrl();
             }
-            return avatarDataUri(usuario.getNombre());
+            return AVATAR_POR_DEFECTO;
         } catch (RuntimeException e) {
-            return "";
+            return AVATAR_POR_DEFECTO;
         }
-    }
-
-    private String avatarDataUri(String nombre) {
-        String inicial = primeraInicial(nombre);
-        String svg = "<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'>"
-                + "<rect width='128' height='128' fill='#2f6b3a'/>"
-                + "<text x='50%' y='52%' text-anchor='middle' dy='.35em'"
-                + " font-family='Arial, sans-serif' font-size='46' font-weight='bold' fill='#ffffff'>"
-                + inicial + "</text></svg>";
-        return "data:image/svg+xml;charset=utf-8," + java.net.URLEncoder.encode(svg, java.nio.charset.StandardCharsets.UTF_8);
-    }
-
-    private String primeraInicial(String nombre) {
-        if (nombre == null || nombre.isBlank()) {
-            return "M";
-        }
-        return String.valueOf(nombre.trim().charAt(0)).toUpperCase();
     }
 }

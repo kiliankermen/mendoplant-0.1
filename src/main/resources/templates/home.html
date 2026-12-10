@@ -1,19 +1,74 @@
 ﻿<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Inicio')}"></head>
-<body class="mp-home-page">
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<body class="mp-home-page" th:classappend="${modoEdicion} ? 'mp-home-editor mp-editor-cargando'">
+<div id="mpEditorLoading" class="mp-editor-loading" role="status" aria-live="polite" th:if="${modoEdicion}">
+    <div class="mp-editor-loading-carta">
+        <i class="bi bi-arrow-repeat"></i>
+        <span>Cargando editor de la página de inicio</span>
+    </div>
+</div>
+<script th:if="${modoEdicion}">
+    (function () {
+        var cartel = document.getElementById('mpEditorLoading');
+        if (!cartel) return;
+        function ocultar() {
+            cartel.classList.add('is-oculto');
+            document.body.classList.remove('mp-editor-cargando');
+            window.setTimeout(function () { cartel.remove(); }, 250);
+        }
+        if (document.readyState === 'complete') ocultar();
+        else window.addEventListener('load', ocultar);
+    })();
+</script>
+<header th:replace="~{fragments/layout :: navbar}"></header>
 
 <main class="mp-home">
-    <div class="mp-hero">
+    <div class="mp-hero" th:style="|--mp-home-bg: url('${backgroundUrl}');|">
         <div class="mp-hero-bg" aria-hidden="true"></div>
         <div class="container">
 
-        <!-- ============ 0. LEYENDA ============ -->
-        <p class="mp-tagline">Donde las plantas elijen a sus dueños</p>
-        <p class="mp-tagline-sub">Somos una tienda online especializada en plantas para darle vida y personalidad a cada espacio.</p>
+        <div class="mp-editor-tools" th:if="${modoEdicion}">
+            <label class="mp-editor-btn"><i class="bi bi-image me-1"></i>Cambiar fondo
+                <input type="file" id="archivoFondo" accept="image/*"/>
+            </label>
+            <select class="mp-editor-field" name="HOME_BACKGROUND" aria-label="Fondo de la portada">
+                <option th:each="fondo : ${fondos}" th:value="${fondo}" th:text="${fondo}"
+                        th:selected="${fondo == backgroundUrl}"></option>
+            </select>
+        </div>
 
-        <!-- ============ 2. BOTONES DE CATEGORÃA (Combos y Promociones) ============ -->
+        <!-- ============ 0. LEYENDA ============ -->
+        <div class="mp-edit-wrap mp-font-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+            <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+            <p class="mp-tagline mp-editor-field mp-editor-campo"
+               th:text="${homeTextos['HOME_TAGLINE']} ?: 'Donde las plantas elijen a sus dueños'"
+               th:style="${'font-size:' + (homeTextos['HOME_TAGLINE_FONT_SIZE'] ?: '40') + 'px'}"
+               th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_TAGLINE' : null, spellcheck=${modoEdicion} ? 'false' : null">Donde las plantas elijen a sus dueños</p>
+            <button type="button" class="mp-font-size-btn" th:if="${modoEdicion}"
+                    data-font-size-btn="HOME_TAGLINE"
+                    title="Cambiar el tamaño de la letra en píxeles">
+                Aa <span th:text="${homeTextos['HOME_TAGLINE_FONT_SIZE'] ?: '40'}">40</span>px
+            </button>
+            <input type="hidden" class="mp-editor-field" name="HOME_TAGLINE_FONT_SIZE" th:if="${modoEdicion}"
+                   th:value="${homeTextos['HOME_TAGLINE_FONT_SIZE'] ?: '40'}"/>
+        </div>
+        <div class="mp-edit-wrap mp-font-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+            <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+            <p class="mp-tagline-sub mp-editor-field mp-editor-campo"
+               th:text="${homeTextos['HOME_TAGLINE_SUB']} ?: 'Somos una tienda online especializada en plantas para darle vida y personalidad a cada espacio.'"
+               th:style="${'font-size:' + (homeTextos['HOME_TAGLINE_SUB_FONT_SIZE'] ?: '22') + 'px'}"
+               th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_TAGLINE_SUB' : null, spellcheck=${modoEdicion} ? 'false' : null">Somos una tienda online especializada en plantas para darle vida y personalidad a cada espacio.</p>
+            <button type="button" class="mp-font-size-btn" th:if="${modoEdicion}"
+                    data-font-size-btn="HOME_TAGLINE_SUB"
+                    title="Cambiar el tamaño de la letra en píxeles">
+                Aa <span th:text="${homeTextos['HOME_TAGLINE_SUB_FONT_SIZE'] ?: '22'}">22</span>px
+            </button>
+            <input type="hidden" class="mp-editor-field" name="HOME_TAGLINE_SUB_FONT_SIZE" th:if="${modoEdicion}"
+                   th:value="${homeTextos['HOME_TAGLINE_SUB_FONT_SIZE'] ?: '22'}"/>
+        </div>
+
+        <!-- ============ 2. BOTONES DE CATEGORÍA (Combos y Promociones) ============ -->
         <div class="mp-cattabs" style="padding-top:10px;">
             <div class="mp-social-group">
                 <a href="https://wa.me/c/5492617019164" target="_blank" rel="noopener noreferrer" class="mp-socialbtn mp-social-wa" title="WhatsApp" aria-label="WhatsApp">
@@ -100,7 +155,7 @@
                 </button>
             </form>
 
-            <!-- Panel de filtros (mismo filtro que el catÃ¡logo) -->
+            <!-- Panel de filtros (mismo filtro que el catálogo) -->
             <div th:replace="~{fragments/layout :: filtro(${gruposFiltro}, @{/tienda}, 'home', ${filtro})}"></div>
         </div>
 
@@ -114,13 +169,18 @@
         <!-- ============ 2c. Resultado ============ -->
         <section class="mp-section mp-resultado" th:if="${filtroActivo}">
             <div class="mp-section-head">
-                <h2>Resultado</h2>
+                <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                    <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                    <h2 class="mp-editor-field mp-editor-campo"
+                        th:text="${homeTextos['HOME_SECTION_RESULTADO']} ?: 'Resultado'"
+                        th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_SECTION_RESULTADO' : null, spellcheck=${modoEdicion} ? 'false' : null">Resultado</h2>
+                </div>
                 <span class="mp-count" th:text="'Se encontraron ' + ${#lists.size(plantas)} + ' productos'">-</span>
             </div>
             <div th:replace="~{fragments/layout :: cardGrid(${plantas})}"></div>
         </section>
 
-        <!-- ============ 3. OFERTA DEL DÃA ============ -->
+        <!-- ============ 3. OFERTA DEL DÍA ============ -->
         <section class="mp-section mp-oferta" th:if="${!filtroActivo && !#lists.isEmpty(ofertasDia)}">
             <div class="mp-tag-cards">
                 <div class="mp-tag-row">
@@ -132,7 +192,12 @@
                             </span>
                         </span>
                     </a>
-                    <p class="mp-tag-row-txt">Las plantas aportan vida, color y frescura a cualquier espacio. Hay una planta ideal para cada rincón de tu hogar: encontrá¡ la que mejor decore tu casa y llenalo de vida.</p>
+                    <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                        <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                        <p class="mp-tag-row-txt mp-editor-field mp-editor-campo" role="button" tabindex="0"
+                           th:text="${homeTextos['HOME_TAG_ROW_1']} ?: 'Las plantas aportan vida, color y frescura a cualquier espacio. Hay una planta ideal para cada rincón de tu hogar: encontrá¡ la que mejor decore tu casa y llenalo de vida.'"
+                           th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_TAG_ROW_1' : null, spellcheck=${modoEdicion} ? 'false' : null">Las plantas aportan vida, color y frescura a cualquier espacio.</p>
+                    </div>
                 </div>
                 <div class="mp-tag-row mp-tag-row-alt">
                     <a class="mp-tag-card" th:href="@{/tienda/macetas}" title="Ver macetas">
@@ -143,7 +208,12 @@
                             </span>
                         </span>
                     </a>
-                    <p class="mp-tag-row-txt">La maceta no es un simple contenedor: determina el crecimiento, la salud y la estética de tu planta. Elige la que combine estilo y funcionalidad para que luzca perfecta.</p>
+                    <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                        <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                        <p class="mp-tag-row-txt mp-editor-field mp-editor-campo" role="button" tabindex="0"
+                           th:text="${homeTextos['HOME_TAG_ROW_2']} ?: 'La maceta no es un simple contenedor: determina el crecimiento, la salud y la estética de tu planta. Elige la que combine estilo y funcionalidad para que luzca perfecta.'"
+                           th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_TAG_ROW_2' : null, spellcheck=${modoEdicion} ? 'false' : null">La maceta no es un simple contenedor.</p>
+                    </div>
                 </div>
                 <div class="mp-tag-row">
                     <a class="mp-tag-card" th:href="@{/tienda/soportes}" title="Ver soportes de macetas">
@@ -154,12 +224,30 @@
                             </span>
                         </span>
                     </a>
-                    <p class="mp-tag-row-txt">Un buen soporte realza tu planta y convierte tu rincón favorito en un punto focal elegante. La estética de cada soporte completa la decoración de tu hogar.</p>
+                    <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                        <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                        <p class="mp-tag-row-txt mp-editor-field mp-editor-campo" role="button" tabindex="0"
+                           th:text="${homeTextos['HOME_TAG_ROW_3']} ?: 'Un buen soporte realza tu planta y convierte tu rincón favorito en un punto focal elegante. La estética de cada soporte completa la decoración de tu hogar.'"
+                           th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_TAG_ROW_3' : null, spellcheck=${modoEdicion} ? 'false' : null">Un buen soporte realza tu planta.</p>
+                    </div>
                 </div>
             </div>
+            <script>
+                if (window.mpIniciarTipeoInmediato) {
+                    window.mpIniciarTipeoInmediato();
+                }
+                if (window.mpIniciarEfectosHero) {
+                    window.mpIniciarEfectosHero();
+                }
+            </script>
             <div class="mp-section-head">
-                <h2>Ofertas especiales</h2>
-                <div class="mp-carousel-arrows">
+                <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                    <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                    <h2 class="mp-editor-field mp-editor-campo"
+                        th:text="${homeTextos['HOME_SECTION_OFERTAS']} ?: 'Ofertas del día'"
+                        th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_SECTION_OFERTAS' : null, spellcheck=${modoEdicion} ? 'false' : null">Ofertas del día</h2>
+                </div>
+                <div class="mp-carousel-arrows" th:if="${!modoEdicion}">
                     <button class="mp-carousel-btn prev" type="button" aria-label="Anterior">
                         <i class="bi bi-arrow-left"></i>
                     </button>
@@ -168,15 +256,73 @@
                     </button>
                 </div>
             </div>
-            <div th:replace="~{fragments/layout :: carousel(${ofertasDia})}"></div>
-            <div class="mp-contador" id="contadorOferta" aria-label="Tiempo restante de la oferta del dÃ­a">
-                <div class="mp-contador-txt"><i class="bi bi-hourglass-split"></i>La oferta se renueva en</div>
+            <th:block th:if="${!modoEdicion}">
+                <div th:replace="~{fragments/layout :: carousel(${ofertasDia})}"></div>
+            </th:block>
+            <div class="mp-contador" id="contadorOferta" aria-label="Tiempo restante de la oferta del día">
+                <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                    <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                    <div class="mp-contador-txt"
+                         th:style="${homeTextos['HOME_CONTADOR_COLOR'] != null and !homeTextos['HOME_CONTADOR_COLOR'].isBlank()} ? 'color:' + ${homeTextos['HOME_CONTADOR_COLOR']} + ';' : null">
+                        <i class="bi bi-hourglass-split"></i>
+                        <span class="mp-editor-field mp-editor-campo"
+                              th:text="${homeTextos['HOME_CONTADOR_TEXTO']} ?: 'La oferta se renueva en'"
+                              th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_CONTADOR_TEXTO' : null, spellcheck=${modoEdicion} ? 'false' : null">La oferta se renueva en</span>
+                    </div>
+                    <input class="mp-editor-field mp-edit-input mp-edit-color" type="color" name="HOME_CONTADOR_COLOR"
+                           aria-label="Color del contador"
+                           th:value="${homeTextos['HOME_CONTADOR_COLOR'] != null and !homeTextos['HOME_CONTADOR_COLOR'].isBlank()} ? ${homeTextos['HOME_CONTADOR_COLOR']} : '#ffffff'"
+                           th:if="${modoEdicion}"/>
+                </div>
                 <div class="mp-contador-boxes">
                     <div class="mp-contador-caja"><span id="c-horas" class="mp-contador-num">00</span><small>horas</small></div>
                     <span class="mp-contador-sep">:</span>
                     <div class="mp-contador-caja"><span id="c-min" class="mp-contador-num">00</span><small>min</small></div>
                     <span class="mp-contador-sep">:</span>
                     <div class="mp-contador-caja"><span id="c-seg" class="mp-contador-num">00</span><small>seg</small></div>
+                </div>
+            </div>
+            <div class="mp-editor-dias" th:if="${modoEdicion}">
+                <div class="mp-editor-dia" th:each="dia : ${diasSemana}">
+                    <div class="mp-editor-dia-head">
+                        <strong th:text="${dia.value}">Lunes</strong>
+                        <label>Porcentaje de descuento
+                            <input class="mp-editor-field" type="number" min="0" max="100" step="1"
+                                   th:name="'ofertaPorcentaje_' + ${dia.key}"
+                                   th:value="${ofertasPorcentaje[dia.key]}"/>
+                        </label>
+                    </div>
+                    <input type="hidden" class="mp-editor-field mp-editor-seleccion"
+                           th:name="'ofertaPlantas_' + ${dia.key}"
+                           th:value="${#strings.listJoin(ofertasPorDia[dia.key].![id], ',')}"/>
+                    <div class="row g-4 mp-rebaja-paquete-cards mp-editor-cards"
+                         th:attr="data-destino='ofertaPlantas_' + ${dia.key}, data-nombre=${dia.value}">
+                        <div class="col-xxl-3 col-xl-4 col-lg-6 col-12 mp-editor-card"
+                             th:each="planta : ${ofertasPorDia[dia.key]}"
+                             th:attr="data-planta-id=${planta.id}, draggable='true'">
+                            <div class="mp-rebaja-store-card">
+                                <div th:replace="~{fragments/layout :: card(${planta})}"></div>
+                                <div class="mp-editor-mover-grupo">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm mp-editor-mover" data-mover="antes" title="Mover antes" aria-label="Mover antes">
+                                        <i class="bi bi-arrow-left"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm mp-editor-mover" data-mover="despues" title="Mover después" aria-label="Mover después">
+                                        <i class="bi bi-arrow-right"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm w-100 mp-editor-quitar">
+                                        <i class="bi bi-x-circle me-1"></i>Quitar del día
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-xxl-3 col-xl-4 col-lg-6 col-12">
+                            <button type="button" class="mp-rebaja-add-card" data-bs-toggle="modal" data-bs-target="#mpAgregarPlantaModal"
+                                    th:attr="data-destino='ofertaPlantas_' + ${dia.key}, data-nombre=${dia.value}"
+                                    title="Añadir planta a este día" aria-label="Añadir planta a este día">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -195,9 +341,17 @@
         <div th:if="${!filtroActivo}">
 
             <section class="mp-section" th:each="seccion : ${secciones}">
+                <input type="hidden" class="mp-editor-field" name="categoriaId" th:value="${seccion.id}" th:if="${modoEdicion}"/>
+                <input type="hidden" class="mp-editor-field mp-editor-seleccion" th:name="'categoriaPlantas_' + ${seccion.id}"
+                       th:value="${#strings.listJoin(seccion.plantas.![id], ',')}" th:if="${modoEdicion}"/>
                 <div class="mp-section-head">
-                    <h2 th:text="${seccion.titulo}">Plantas de interior</h2>
-                    <div class="mp-carousel-arrows">
+                    <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                        <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                        <h2 class="mp-editor-field mp-editor-campo"
+                            th:text="${seccion.titulo}"
+                            th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'categoriaNombre' : null, spellcheck=${modoEdicion} ? 'false' : null">Plantas de interior</h2>
+                    </div>
+                    <div class="mp-carousel-arrows" th:if="${!modoEdicion}">
                         <button class="mp-carousel-btn prev" type="button" aria-label="Anterior">
                             <i class="bi bi-arrow-left"></i>
                         </button>
@@ -206,19 +360,59 @@
                         </button>
                     </div>
                 </div>
-                <div th:replace="~{fragments/layout :: carousel(${seccion.plantas})}"></div>
-                <div class="mp-section-more">
-                    <a th:href="@{/plantas}">Ver más plantas. <i class="bi bi-arrow-right"></i></a>
+                <th:block th:if="${!modoEdicion}">
+                    <div th:replace="~{fragments/layout :: carousel(${seccion.plantas})}"></div>
+                </th:block>
+                <div th:if="${modoEdicion}"
+                     class="row g-4 mp-rebaja-paquete-cards mp-editor-cards"
+                     th:attr="data-destino='categoriaPlantas_' + ${seccion.id}, data-nombre=${seccion.titulo}">
+                    <div class="col-xxl-3 col-xl-4 col-lg-6 col-12 mp-editor-card"
+                         th:each="planta : ${seccion.plantas}" th:attr="data-planta-id=${planta.id}, draggable='true'">
+                            <div class="mp-rebaja-store-card">
+                                <div th:replace="~{fragments/layout :: card(${planta})}"></div>
+                                <div class="mp-editor-mover-grupo">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm mp-editor-mover" data-mover="antes" title="Mover antes" aria-label="Mover antes">
+                                        <i class="bi bi-arrow-left"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm mp-editor-mover" data-mover="despues" title="Mover después" aria-label="Mover después">
+                                        <i class="bi bi-arrow-right"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm w-100 mp-editor-quitar">
+                                        <i class="bi bi-x-circle me-1"></i>Quitar de la categoría
+                                    </button>
+                                </div>
+                            </div>
+                    </div>
+                    <div class="col-xxl-3 col-xl-4 col-lg-6 col-12">
+                        <button type="button" class="mp-rebaja-add-card" data-bs-toggle="modal" data-bs-target="#mpAgregarPlantaModal"
+                                th:attr="data-destino='categoriaPlantas_' + ${seccion.id}, data-nombre=${seccion.titulo}"
+                                title="Añadir planta a esta categoría" aria-label="Añadir planta a esta categoría">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
                 </div>
+                <div class="mp-section-more" th:if="${!modoEdicion}">
+                    <a th:href="@{/tienda/plantas}">Ver más plantas. <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <button type="button" class="btn btn-mp mp-editor-add-categoria" th:if="${modoEdicion}"
+                        data-bs-toggle="modal" data-bs-target="#mpAgregarPlantaModal"
+                        th:attr="data-destino='categoriaPlantas_' + ${seccion.id}, data-nombre=${seccion.titulo}">
+                    <i class="bi bi-plus-lg me-1"></i>Agregar planta a esta categoría
+                </button>
             </section>
         </div>
 
         <!-- ============ 5. COMBOS ============ -->
         <section class="mp-section" th:if="${!filtroActivo && !combos.isEmpty()}">
             <div class="mp-section-head">
-                <h2>Combos</h2>
+                <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                    <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                    <h2 class="mp-editor-field mp-editor-campo"
+                        th:text="${homeTextos['HOME_SECTION_COMBOS']} ?: 'Combos'"
+                        th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_SECTION_COMBOS' : null, spellcheck=${modoEdicion} ? 'false' : null">Combos</h2>
+                </div>
                 <span class="mp-count">Plantas + macetas + accesorios</span>
-                <div class="mp-carousel-arrows">
+                <div class="mp-carousel-arrows" th:if="${!modoEdicion}">
                     <button class="mp-carousel-btn prev" type="button" aria-label="Anterior">
                         <i class="bi bi-arrow-left"></i>
                     </button>
@@ -227,14 +421,26 @@
                     </button>
                 </div>
             </div>
-            <div th:replace="~{fragments/layout :: carousel(${combos})}"></div>
+            <th:block th:if="${!modoEdicion}">
+                <div th:replace="~{fragments/layout :: carousel(${combos})}"></div>
+            </th:block>
         </section>
 
         <!-- ============ 6. PROMOCIONES ACTIVAS ============ -->
         <section class="mp-section" id="promociones">
             <div class="mp-section-head">
-                <h2>Promociones activas</h2>
-                <span class="mp-count" th:text="${@promocionService.isPrimavera()} ? '¡Es primavera!' : 'Promociones de temporada'">-</span>
+                <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                    <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                    <h2 class="mp-editor-field mp-editor-campo"
+                        th:text="${homeTextos['HOME_SECTION_PROMOCIONES']} ?: 'Promociones activas'"
+                        th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_SECTION_PROMOCIONES' : null, spellcheck=${modoEdicion} ? 'false' : null">Promociones activas</h2>
+                </div>
+                <div class="mp-edit-wrap" th:classappend="${modoEdicion} ? 'mp-edit-mode'">
+                    <span class="mp-edit-lapiz" th:if="${modoEdicion}"><i class="bi bi-pencil"></i></span>
+                    <span class="mp-count mp-editor-field mp-editor-campo"
+                          th:text="${#strings.isEmpty(homeTextos['HOME_PROMO_ETIQUETA']) ? (@promocionService.isPrimavera() ? '¡Es primavera!' : 'Promociones de temporada') : homeTextos['HOME_PROMO_ETIQUETA']}"
+                          th:attr="contenteditable=${modoEdicion} ? 'true' : null, data-campo=${modoEdicion} ? 'HOME_PROMO_ETIQUETA' : null, spellcheck=${modoEdicion} ? 'false' : null">¡Es primavera!</span>
+                </div>
             </div>
             <div id="promoCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000">
                 <div class="carousel-indicators">
@@ -267,7 +473,80 @@
             </div>
         </section>
 
+        <div id="mpEditorTemplates" class="d-none" aria-hidden="true" th:if="${modoEdicion}">
+            <div th:each="planta : ${plantasEditor}" th:id="'mpPlantTemplate_' + ${planta.id}">
+                <div class="col-xxl-3 col-xl-4 col-lg-6 col-12 mp-editor-card" th:attr="data-planta-id=${planta.id}, draggable='true'">
+                        <div class="mp-rebaja-store-card">
+                            <div th:replace="~{fragments/layout :: card(${planta})}"></div>
+                            <div class="mp-editor-mover-grupo">
+                                <button type="button" class="btn btn-outline-secondary btn-sm mp-editor-mover" data-mover="antes" title="Mover antes" aria-label="Mover antes">
+                                    <i class="bi bi-arrow-left"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm mp-editor-mover" data-mover="despues" title="Mover después" aria-label="Mover después">
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm w-100 mp-editor-quitar">
+                                    <i class="bi bi-x-circle me-1"></i>Quitar
+                                </button>
+                            </div>
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="mpEditorProductos" class="d-none" aria-hidden="true" th:if="${modoEdicion}">
+            <label class="mp-select-card" th:each="planta : ${plantasEditor}"
+                   th:attr="data-nombre=${planta.nombreComun + ' ' + planta.nombreCientifico}">
+                <input type="checkbox" name="productos" th:value="${planta.id}"/>
+                <img th:src="${@imageStorageService.imagenPlanta(planta.id, planta.imagenUrl)}" alt=""
+                     onerror="this.onerror=null;this.src='/images/placeholder-planta.svg'"/>
+                <strong class="mp-select-name" th:text="${planta.nombreComun}">Producto</strong>
+                <span class="text-muted small mp-select-price" th:text="'$' + ${planta.precio}">$0</span>
+            </label>
+        </div>
+
     </div>
+
+</main>
+
+<div class="modal fade" id="mpAgregarPlantaModal" tabindex="-1" aria-labelledby="mpAgregarPlantaTitulo" aria-hidden="true"
+     th:if="${modoEdicion}">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title fs-5" id="mpAgregarPlantaTitulo">Añadir planta</h2>
+                    <p class="text-muted small mb-0" id="mpAgregarPlantaInfo"></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mp-select-grid" id="mpAgregarPlantaGrid"></div>
+                <p class="text-muted mb-0" id="mpAgregarPlantaVacio" hidden>
+                    No hay productos disponibles para agregar.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-mp" id="mpConfirmarPlantas" disabled>
+                    <i class="bi bi-plus-lg me-1"></i>Añadir
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" class="mp-editor-field" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" th:if="${_csrf != null}"/>
+
+<div class="mp-editor-bar" th:if="${modoEdicion}">
+    <button type="button" class="mp-editor-cancelar" id="mpCancelarEdicion">
+        <i class="bi bi-x-circle"></i>Cancelar
+    </button>
+    <button type="button" class="mp-editor-guardar" id="mpGuardarInicio">
+        <i class="bi bi-check-circle"></i>Guardar cambios
+    </button>
+</div>
+
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

@@ -4,23 +4,36 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="mp-home">
-    <div class="container my-4">
+<main class="mp-home mp-detail-page">
+    <div class="container py-3">
         <nav aria-label="breadcrumb" class="small">
-            <ol class="breadcrumb">
+            <ol class="breadcrumb mb-2">
                 <li class="breadcrumb-item"><a th:href="@{/}" class="mp-link">Inicio</a></li>
+                <li class="breadcrumb-item"><a th:href="@{/plantas}" class="mp-link">Plantas</a></li>
                 <li class="breadcrumb-item active" th:text="${planta.categoria != null ? planta.categoria.nombre : 'Catálogo'}">Catálogo</li>
             </ol>
         </nav>
 
-        <div class="row g-4">
-            <div class="col-md-5">
+        <div class="row g-4 mp-producto-row">
+            <div class="col-xl-5 col-lg-6 mp-detail-col-imagen">
                 <div class="mp-detail-gallery">
-                    <div class="pcard-img mp-detail-img">
-                        <img id="mpDetailMainImg"
-                             th:src="${@imageStorageService.imagenPlanta(planta.id, planta.imagenUrl)}"
-                             alt="Foto de la planta"
-                             onerror="this.onerror=null; this.src='/images/placeholder-planta.svg'"/>
+                    <div class="mp-zoom-wrap" id="mpDetailImgWrap">
+                        <div class="pcard-img mp-detail-img">
+                            <img id="mpDetailMainImg"
+                                 th:src="${@imageStorageService.imagenPlanta(planta.id, planta.imagenUrl)}"
+                                 alt="Foto de la planta"
+                                 onerror="this.onerror=null; this.src='/images/placeholder-planta.svg'"/>
+                        </div>
+                        <span class="mp-zoom-lens" id="mpZoomLens"></span>
+                        <div class="mp-zoom-panel" id="mpZoomPanel">
+                            <img id="mpZoomImg" alt="Vista ampliada de la planta"
+                                 onerror="this.onerror=null; this.src='/images/placeholder-planta.svg'"/>
+                        </div>
+                        <div class="pcard-badges" th:with="pct=${@promocionService.porcentajeDescuentoVisible(planta)}">
+                            <span class="pcard-badge combo" th:if="${planta.esCombo}">Combo</span>
+                            <span class="pcard-badge oferta" th:if="${@promocionService.esOfertaDelDia(planta)}">Oferta del día</span>
+                            <span class="pcard-badge primavera" th:if="${pct > 0}" th:text="'-' + ${pct} + '%'">-30%</span>
+                        </div>
                     </div>
                     <div class="mp-detail-thumbs" th:with="imgs=${@imageStorageService.imagenesPlanta(planta.id, planta.imagenUrl, planta.nombreCientifico, planta.nombreComun)}">
                         <button type="button" class="mp-detail-thumb"
@@ -33,95 +46,126 @@
                         </button>
                     </div>
                 </div>
-                <div class="pcard-badges" th:with="pct=${@promocionService.porcentajeDescuentoVisible(planta)}">
-                    <span class="pcard-badge combo" th:if="${planta.esCombo}">Combo</span>
-                    <span class="pcard-badge oferta" th:if="${@promocionService.esOfertaDelDia(planta)}">Oferta del día</span>
-                    <span class="pcard-badge primavera" th:if="${pct > 0}" th:text="'-' + ${pct} + '%'">-30%</span>
-                </div>
-            </div>
-            <div class="col-md-7">
-                <h1 th:text="${planta.nombreComun}">Nombre</h1>
-                <p class="text-muted fst-italic" th:text="${planta.nombreCientifico}">Científico</p>
-                <p th:text="${planta.descripcion}">Descripción</p>
 
-                <div class="mp-detail-price mb-3"
-                     th:with="pct=${@promocionService.porcentajeDescuentoVisible(planta)}">
-                    <span class="display-6 fw-bold mp-price-now"
-                          th:text="'$' + ${@promocionService.precioConDescuento(planta)}">$0</span>
-                    <span class="mp-price-old"
-                          th:if="${pct > 0}"
-                          th:text="'$' + ${planta.precio}">$0</span>
-                </div>
-
-                <div class="mp-detail-tags" th:with="ets=${@etiquetasUtil.etiquetas(planta)}">
-                    <span class="pcard-tag" th:each="et : ${ets}" th:text="${et}">Etiqueta</span>
-                </div>
-
-                <ul class="list-unstyled mp-detail-list">
-                    <li><strong>Ambiente:</strong>
-                        <span th:each="a : ${planta.ambientes}" class="mp-detail-chip"
-                              th:text="${@etiquetasUtil.ambiente(a)}">Interior</span>
-                        <span th:if="${planta.ambientes.isEmpty()}">-</span></li>
-                    <li><strong>Clima:</strong>
-                        <span th:each="c : ${planta.climas}" class="mp-detail-chip"
-                              th:text="${@etiquetasUtil.clima(c)}">Templado</span>
-                        <span th:if="${planta.climas.isEmpty()}">-</span></li>
-                    <li><strong>Cuidado:</strong>
-                        <span th:each="n : ${planta.nivelesCuidado}" class="mp-detail-chip"
-                              th:text="${@etiquetasUtil.nivelCuidado(n)}">Bajo</span>
-                        <span th:if="${planta.nivelesCuidado.isEmpty()}">-</span></li>
-                    <li><strong>Tamaño:</strong>
-                        <span th:each="t : ${planta.tamanos}" class="mp-detail-chip"
-                              th:text="${@etiquetasUtil.tamano(t)}">Mediano</span>
-                        <span th:if="${planta.tamanos.isEmpty()}">-</span></li>
-                    <li><strong>Luz:</strong>
-                        <span th:each="l : ${planta.luces}" class="mp-detail-chip"
-                              th:text="${@etiquetasUtil.luz(l)}">Sol directo</span>
-                        <span th:if="${planta.luces.isEmpty()}">-</span></li>
-                    <li><strong>Maceta recomendada:</strong>
-                        <span th:each="m : ${planta.tiposMaceta}" class="mp-detail-chip"
-                              th:text="${@etiquetasUtil.tipoMaceta(m)}">Maceta de plástico</span>
-                        <span th:if="${planta.tiposMaceta.isEmpty()}">-</span></li>
-                    <li><strong>Sustrato ideal:</strong>
-                        <span th:each="s : ${planta.tiposSustrato}" class="mp-detail-chip"
-                              th:text="${@etiquetasUtil.tipoSustrato(s)}">Tierra enrichida</span>
-                        <span th:if="${planta.tiposSustrato.isEmpty()}">-</span></li>
-                    <li><strong>Stock disponible:</strong>
-                        <span th:text="${planta.stock}
-                            + (${planta.stock < 20} ? ' (¡quedan pocas!)' : '')"></span></li>
-                    <li><strong>Vendido por:</strong> <span th:text="${planta.vendedor != null ? planta.vendedor.nombre : '-'}"></span></li>
-                    <li><strong>Categoría:</strong> <span th:text="${planta.categoria != null ? planta.categoria.nombre : '-'}"></span></li>
-                </ul>
-
-                <div class="d-flex gap-2 mt-3 align-items-center">
-                    <form th:action="@{/carrito/agregar}" method="post" class="d-flex gap-2 align-items-center js-cart-add">
+                <div class="mp-acciones">
+                    <form th:action="@{/carrito/agregar}" method="post" class="mp-comprar-form js-cart-add">
                         <input type="hidden" name="plantId" th:value="${planta.id}"/>
-                        <input type="number" name="cantidad" min="1" value="1" style="width:80px"
-                               th:max="${planta.stock}" class="form-control" aria-label="Cantidad"/>
+                        <input type="number" name="cantidad" min="1" value="1" style="width:70px"
+                               th:max="${planta.stock}" class="form-control form-control-sm" aria-label="Cantidad"/>
                         <button type="submit" class="btn btn-mp" th:if="${planta.stock > 0}">
-                            <i class="bi bi-cart-plus me-1"></i>Agregar al carrito
+                            <span class="pcard-add-text" data-add-text>
+                                <i class="bi bi-cart-plus me-1"></i>Agregar al carrito
+                            </span>
                         </button>
                     </form>
                     <a sec:authorize="isAuthenticated()" th:href="@{/ordenes/comprar/{id}(id=${planta.id})}"
-                       class="btn btn-outline-success" th:if="${planta.stock > 0}">Comprar ahora</a>
+                       class="btn btn-outline-mp" th:if="${planta.stock > 0}">Comprar ahora</a>
                     <span class="btn btn-secondary disabled" th:if="${planta.stock == 0}">Sin stock</span>
 
-<form sec:authorize="isAuthenticated()"
-                      th:action="${enWishlist != null and enWishlist}
-                                 ? @{/wishlist/quitar/{id}(id=${planta.id})}
-                                 : @{/wishlist/agregar/{id}(id=${planta.id})}" method="post"
-                      class="ms-1 js-wishlist-form" th:attr="data-planta-id=${planta.id}">
+                    <form sec:authorize="isAuthenticated()"
+                          th:action="${enWishlist != null and enWishlist}
+                                     ? @{/wishlist/quitar/{id}(id=${planta.id})}
+                                     : @{/wishlist/agregar/{id}(id=${planta.id})}" method="post"
+                          class="js-wishlist-form" th:attr="data-planta-id=${planta.id}">
                         <button type="submit" class="btn btn-outline-danger" title="Favorito" aria-label="Favorito">
                             <i class="bi" th:classappend="${enWishlist != null and enWishlist} ? 'bi-heart-fill text-danger' : 'bi-heart'"></i>
                         </button>
                     </form>
                 </div>
-                <p class="mt-3" sec:authorize="isAnonymous()">
+
+                <div class="mp-stepper" sec:authorize="isAuthenticated()">
+                    <span class="mp-stepper-item pcart-qty-label"
+                          th:attr="data-cart-qty-for=${planta.id}"
+                          th:hidden="${carritoCantidades[planta.id] == null or carritoCantidades[planta.id] <= 0}">
+                        <span class="pcart-qty-text"
+                              th:text="${carritoCantidades[planta.id] != null and carritoCantidades[planta.id] > 0} ? 'En el carrito ya hay ' + ${carritoCantidades[planta.id]} : ''"></span>
+                        <form th:action="@{/carrito/restar/{id}(id=${planta.id})}" method="post" class="js-cart-restar">
+                            <button type="submit" class="btn btn-sm btn-danger mp-restar-btn"
+                                    title="Quitar una unidad" aria-label="Quitar una unidad">
+                                <i class="bi bi-dash-lg"></i>
+                            </button>
+                        </form>
+                    </span>
+                    <a th:href="@{/carrito}" class="mp-link small">Ver carrito</a>
+                </div>
+            </div>
+
+            <div class="col-xl-7 col-lg-6 mp-detail-col-info">
+                <h1 class="mp-detail-title" th:text="${planta.nombreComun}">Nombre</h1>
+                <p class="mp-detail-sci" th:if="${!planta.esCombo}" th:text="${planta.nombreCientifico}">Científico</p>
+
+                <div class="mp-detail-price"
+                     th:with="pct=${@promocionService.porcentajeDescuentoVisible(planta)}">
+                    <span class="mp-price-now" th:text="'$' + ${@promocionService.precioConDescuento(planta)}">$0</span>
+                    <span class="mp-price-old" th:if="${pct > 0}" th:text="'$' + ${planta.precio}">$0</span>
+                    <span class="mp-price-off" th:if="${pct > 0}" th:text="'-' + ${pct} + '%'">-0%</span>
+                </div>
+
+                <p class="mp-detail-desc" th:text="${planta.descripcion}">Descripción</p>
+
+                <div class="mp-info-pares">
+                    <aside class="mp-cuidados" th:with="cuidados=${@etiquetasUtil.cuidados(planta)}">
+                        <div class="mp-cuidados-head">
+                            <i class="bi bi-flower2"></i>
+                            <strong>Cuidados recomendados</strong>
+                        </div>
+                        <dl class="mp-cuidados-list">
+                            <div th:each="entry : ${cuidados}">
+                                <dt th:text="${entry.key}">Riego</dt>
+                                <dd th:text="${entry.value}">Texto</dd>
+                            </div>
+                        </dl>
+                        <p class="mp-cuidados-vend">
+                            Vendido por <strong th:text="${planta.vendedor != null ? planta.vendedor.nombre : '-'}">-</strong>
+                            <span th:if="${planta.stock < 20}">· ¡Quedan pocas unidades!</span>
+                        </p>
+                    </aside>
+
+                    <aside class="mp-tags-panel" th:with="ets=${@etiquetasUtil.etiquetas(planta)}">
+                        <div class="mp-tags-panel-head">
+                            <i class="bi bi-tags"></i>
+                            <strong>Etiquetas</strong>
+                        </div>
+                        <div class="mp-detail-tags">
+                            <span class="pcard-tag" th:each="et : ${ets}" th:text="${et}">Etiqueta</span>
+                        </div>
+                        <p class="mp-tags-panel-empty" th:if="${#lists.isEmpty(ets)}">Sin etiquetas cargadas.</p>
+                    </aside>
+                </div>
+
+                <button type="button" class="btn btn-outline-success mt-4" onclick="history.back()">Volvar atrás</button>
+
+                <p class="mt-2 mb-0 small" sec:authorize="isAnonymous()">
                     <a th:href="@{/login}" class="mp-link">Iniciá sesión</a> para comprar en un paso o guardar en favoritos.
                     El carrito funciona sin cuenta.
                 </p>
             </div>
         </div>
+
+        <section class="mp-combo-detalle" th:if="${planta.esCombo}">
+            <div class="mp-section-head">
+                <h2>Dentro del combo</h2>
+                <span class="mp-count" th:text="${#lists.size(comboItems)} + ' productos'">0 productos</span>
+            </div>
+            <div class="mp-combo-ahorro">
+                <span>Comprar por separado: <strong th:text="'$' + ${comboTotalIndividual}">$0</strong></span>
+                <span>Precio del combo:
+                    <strong th:text="'$' + ${@promocionService.precioConDescuento(planta)}">$0</strong></span>
+                <span class="mp-combo-ahorro-badge" th:text="'Ahorrás $' + ${comboAhorro}">Ahorrás $0</span>
+            </div>
+            <div th:replace="~{fragments/layout :: cardGrid(${comboItems})}"></div>
+            <p class="text-muted" th:if="${#lists.isEmpty(comboItems)}">
+                Este combo todavía no tiene productos asociados.
+            </p>
+        </section>
+
+        <section class="mp-relacionados" th:if="${relacionados != null and !#lists.isEmpty(relacionados)}">
+            <div class="mp-section-head">
+                <h2>También te puede gustar</h2>
+                <span class="mp-count" th:text="${#lists.size(relacionados)} + ' productos'">0 productos</span>
+            </div>
+            <div th:replace="~{fragments/layout :: cardGrid(${relacionados})}"></div>
+        </section>
     </div>
 </main>
 
@@ -129,12 +173,41 @@
 function mpCambiarImagenDetalle(btn) {
     var src = btn.getAttribute('data-src');
     var img = document.getElementById('mpDetailMainImg');
-    if (src && img) {
-        img.src = src;
-    }
+    var zoom = document.getElementById('mpZoomImg');
+    if (src && img) img.src = src;
+    if (src && zoom) zoom.src = src;
     document.querySelectorAll('.mp-detail-thumb').forEach(function (b) { b.classList.remove('active'); });
-    btn.classList.add('active');
+    if (btn) btn.classList.add('active');
 }
+function mpIniciarZoom() {
+    var wrap = document.getElementById('mpDetailImgWrap');
+    var img = document.getElementById('mpDetailMainImg');
+    var panel = document.getElementById('mpZoomPanel');
+    var zoom = document.getElementById('mpZoomImg');
+    var lens = document.getElementById('mpZoomLens');
+    if (!wrap || !img || !panel || !zoom || !lens) return;
+    zoom.src = img.src;
+    wrap.addEventListener('mousemove', function (e) {
+        var r = wrap.getBoundingClientRect();
+        var x = e.clientX - r.left;
+        var y = e.clientY - r.top;
+        if (x < 0 || y < 0 || x > r.width || y > r.height) return;
+        var factor = 2.4;
+        zoom.style.width = (r.width * factor) + 'px';
+        zoom.style.height = (r.height * factor) + 'px';
+        zoom.style.transform = 'translate(-' + (x * factor - panel.clientWidth / 2) + 'px,-'
+            + (y * factor - panel.clientHeight / 2) + 'px)';
+        lens.style.left = (x - lens.offsetWidth / 2) + 'px';
+        lens.style.top = (y - lens.offsetHeight / 2) + 'px';
+        panel.style.display = 'block';
+        lens.style.display = 'block';
+    });
+    wrap.addEventListener('mouseleave', function () {
+        panel.style.display = 'none';
+        lens.style.display = 'none';
+    });
+}
+mpIniciarZoom();
 </script>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>

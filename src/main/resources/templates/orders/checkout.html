@@ -14,54 +14,8 @@
         <div class="row g-4">
             <!-- Columna: productos -->
             <div class="col-lg-7">
-                <div class="card mb-3" th:if="${modo == 'directa'}">
-                    <div class="card-body">
-                        <div class="d-flex gap-3 align-items-center">
-                            <img th:src="${@imageStorageService.imagenPlanta(planta.id, planta.imagenUrl)}"
-                                 alt="" style="width:90px;height:90px;object-fit:cover;border-radius:.5rem;"
-                                 onerror="this.onerror=null; this.src='/images/placeholder-planta.svg'"/>
-                            <div class="flex-grow-1">
-                                <h5 th:text="${planta.nombreComun}">Planta</h5>
-                                <div class="text-muted small" th:text="${planta.nombreCientifico}">Científico</div>
-                                <div th:with="pct=${@promocionService.porcentajeDescuentoVisible(planta)}">
-                                    <div th:if="${pct > 0}" class="text-success small"
-                                         th:text="'-' + ${pct} + '% de descuento aplicado'">-30% de descuento aplicado</div>
-                                </div>
-                            </div>
-                            <div class="text-end">
-                                <div class="fw-bold" th:text="'$' + ${@promocionService.precioConDescuento(planta)}">$0</div>
-                                <label class="form-label small mb-0">Cantidad</label>
-                                <input type="number" name="cantidad" min="1" value="1" style="width:80px"
-                                       th:max="${planta.stock}" class="form-control form-control-sm" required/>
-                            </div>
-                        </div>
-                        <div class="small text-muted mt-2" th:text="'Stock disponible: ' + ${planta.stock}"></div>
-                    </div>
-                </div>
-
-                <div class="card mb-3" th:if="${modo == 'carrito'}" th:with="subtotal=${subtotal}">
-                    <div class="card-body">
-                        <h5 class="mb-3">Tu carrito</h5>
-                        <div th:each="item, st : ${items}" class="d-flex gap-3 align-items-center mb-2">
-                            <img th:src="${@imageStorageService.imagenPlanta(item.plantId, item.imagenUrl)}"
-                                 alt="" style="width:60px;height:60px;object-fit:cover;border-radius:.5rem;"
-                                 onerror="this.onerror=null; this.src='/images/placeholder-planta.svg'"/>
-                            <div class="flex-grow-1">
-                                <strong th:text="${item.nombre}">Planta</strong>
-                                <div class="small text-muted" th:text="'$' + ${item.precioMostrado} + ' × ' + ${item.cantidad}"></div>
-                            </div>
-                            <span class="fw-bold" th:text="'$' + ${item.subtotal}">$0</span>
-                        </div>
-                        <hr/>
-                        <div class="d-flex justify-content-between">
-                            <span>Subtotal productos</span>
-                            <strong class="mp-subtotal-src" th:text="'$' + ${subtotal}">$0</strong>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- Datos de envío -->
-                <div class="card">
+                <div class="card mb-3">
                     <div class="card-body">
                         <h5 class="mb-3"><i class="bi bi-truck me-2"></i>Datos de entrega</h5>
                         <div class="row g-3">
@@ -103,8 +57,56 @@
                             <div class="col-12">
                                 <label class="form-label">Instrucciones de entrega</label>
                                 <textarea class="form-control" th:field="*{instrucciones}" rows="2"
+                                          maxlength="1000"
                                           placeholder="Opcional: indicá referencias del domicilio..."></textarea>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3" th:if="${modo == 'directa'}">
+                    <div class="card-body">
+                        <div class="d-flex gap-3 align-items-center">
+                            <img th:src="${@imageStorageService.imagenPlanta(planta.id, planta.imagenUrl)}"
+                                 alt="" style="width:90px;height:90px;object-fit:cover;border-radius:.5rem;"
+                                 onerror="this.onerror=null; this.src='/images/placeholder-planta.svg'"/>
+                            <div class="flex-grow-1">
+                                <h5 th:text="${planta.nombreComun}">Planta</h5>
+                                <div class="text-muted small" th:text="${planta.nombreCientifico}">Científico</div>
+                                <div th:with="pct=${@promocionService.porcentajeDescuentoVisible(planta)}">
+                                    <div th:if="${pct > 0}" class="text-success small"
+                                         th:text="'-' + ${pct} + '% de descuento aplicado'">-30% de descuento aplicado</div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold" th:text="'$' + ${@promocionService.precioConDescuento(planta)}">$0</div>
+                                <label class="form-label small mb-0">Cantidad</label>
+                                <input type="number" id="cantidad" name="cantidad" min="1" value="1" style="width:80px"
+                                       th:max="${planta.stock}" th:attr="data-precio-unitario=${@promocionService.precioConDescuento(planta)}"
+                                       class="form-control form-control-sm" required/>
+                            </div>
+                        </div>
+                        <div class="small text-muted mt-2" th:text="'Stock disponible: ' + ${planta.stock}"></div>
+                    </div>
+                </div>
+
+                <div class="card mb-3" th:if="${modo == 'carrito'}" th:with="subtotal=${subtotal}">
+                    <div class="card-body">
+                        <h5 class="mb-3">Tu carrito</h5>
+                        <div th:each="item, st : ${items}" class="d-flex gap-3 align-items-center mb-2">
+                            <img th:src="${@imageStorageService.imagenPlanta(item.plantId, item.imagenUrl)}"
+                                 alt="" style="width:60px;height:60px;object-fit:cover;border-radius:.5rem;"
+                                 onerror="this.onerror=null; this.src='/images/placeholder-planta.svg'"/>
+                            <div class="flex-grow-1">
+                                <strong th:text="${item.nombre}">Planta</strong>
+                                <div class="small text-muted" th:text="'$' + ${item.precioMostrado} + ' × ' + ${item.cantidad}"></div>
+                            </div>
+                            <span class="fw-bold" th:text="'$' + ${item.subtotal}">$0</span>
+                        </div>
+                        <hr/>
+                        <div class="d-flex justify-content-between">
+                            <span>Subtotal productos</span>
+                            <strong class="mp-subtotal-src" th:text="'$' + ${subtotal}">$0</strong>
                         </div>
                     </div>
                 </div>
@@ -117,16 +119,16 @@
                         <h5 class="mb-3">Resumen</h5>
                         <div class="d-flex justify-content-between mb-1">
                             <span th:text="${modo == 'directa'} ? 'Producto' : 'Productos'">Productos</span>
-                            <span id="resumenSubtotal" th:text="'$' + ${modo == 'directa' ? @promocionService.precioConDescuento(planta) : subtotal}">$0</span>
+                            <span id="resumenSubtotal" th:text="'$' + ${subtotal}">$0</span>
                         </div>
                         <div class="d-flex justify-content-between mb-1">
                             <span>Envío</span>
-                            <span id="resumenEnvio">$0</span>
+                            <span id="resumenEnvio" th:text="'$' + ${costoEnvio}">$0</span>
                         </div>
                         <hr/>
                         <div class="d-flex justify-content-between fs-5 fw-bold">
                             <span>Total</span>
-                            <span id="resumenTotal">$0</span>
+                            <span id="resumenTotal" th:text="'$' + ${totalConEnvio}">$0</span>
                         </div>
                         <button type="submit" class="btn btn-success w-100 mt-3">Pagar con Mercado Pago</button>
                         <p class="small text-muted mt-2 mb-0">
@@ -142,42 +144,47 @@
 <script th:inline="javascript">
     (function () {
         var contextPath = /*[[@{/}]]*/ '/';
-        var form = document.getElementById('checkoutForm');
         var selectProv = document.getElementById('provincia');
+        var inputCantidad = document.getElementById('cantidad');
+        var subtotal = Number(/*[[${subtotal}]]*/ 0);
+        var costoInicial = Number(/*[[${costoEnvio}]]*/ 0);
 
-        // Subtotal a mostrar según el modo.
-        var subtotal = 0;
-        <th:block th:if="${modo == 'directa'}">
-            subtotal = Number(/*[[${@promocionService.precioConDescuento(planta)}]]*/ 0);
-        </th:block>
-        <th:block th:if="${modo == 'carrito'}">
-            subtotal = Number(/*[[${subtotal}]]*/ 0);
-        </th:block>
-
-        var mostrarCostoSeleccionado = selectProv.value;
-        if (mostrarCostoSeleccionado) {
-            recalcular();
+        function formatear(monto) {
+            return '$' + Number(monto).toLocaleString('es-AR', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            });
         }
 
-        selectProv.addEventListener('change', recalcular);
+        function aplicar(envio) {
+            document.getElementById('resumenSubtotal').textContent = formatear(subtotal);
+            document.getElementById('resumenEnvio').textContent = formatear(envio);
+            document.getElementById('resumenTotal').textContent = formatear(subtotal + envio);
+        }
 
         function recalcular() {
-            var prov = selectProv.value;
-            if (!prov) {
-                aplicar(0);
-                return;
-            }
-            var url = contextPath + 'ordenes/costo-envio?provincia=' + encodeURIComponent(prov)
+            var url = contextPath + 'ordenes/costo-envio?provincia=' + encodeURIComponent(selectProv.value || '')
                     + '&subtotal=' + encodeURIComponent(subtotal);
             fetch(url)
                 .then(function (r) { return r.json(); })
                 .then(function (json) { aplicar(Number(json.costo)); })
-                .catch(function () { aplicar(0); });
+                .catch(function () { aplicar(costoInicial); });
         }
 
-        function aplicar(envio) {
-            document.getElementById('resumenEnvio').textContent = '$' + envio;
-            document.getElementById('resumenTotal').textContent = '$' + (subtotal + envio);
+        function actualizarSubtotal() {
+            var precioUnitario = Number(inputCantidad.getAttribute('data-precio-unitario') || 0);
+            var cantidad = Number(inputCantidad.value || 1);
+            if (!isFinite(cantidad) || cantidad < 1) {
+                cantidad = 1;
+            }
+            subtotal = precioUnitario * cantidad;
+        }
+
+        recalcular();
+        selectProv.addEventListener('change', recalcular);
+        if (inputCantidad) {
+            inputCantidad.addEventListener('input', function () { actualizarSubtotal(); recalcular(); });
+            inputCantidad.addEventListener('change', function () { actualizarSubtotal(); recalcular(); });
         }
     })();
 </script>

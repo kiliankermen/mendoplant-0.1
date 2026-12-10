@@ -3,14 +3,24 @@ package com.mendoplant.app.service.impl;
 import com.mendoplant.app.dto.PromocionDTO;
 import com.mendoplant.app.exception.BusinessException;
 import com.mendoplant.app.exception.ResourceNotFoundException;
+import com.mendoplant.app.model.Ambiente;
+import com.mendoplant.app.model.CategoriaEtiqueta;
+import com.mendoplant.app.model.NivelCuidado;
 import com.mendoplant.app.model.OfertaDia;
 import com.mendoplant.app.model.Plant;
 import com.mendoplant.app.model.Promocion;
+import com.mendoplant.app.model.Tamano;
+import com.mendoplant.app.model.TipoAccesorio;
 import com.mendoplant.app.model.TipoAplicacion;
 import com.mendoplant.app.model.TipoClima;
+import com.mendoplant.app.model.TipoLuz;
+import com.mendoplant.app.model.TipoMaceta;
+import com.mendoplant.app.model.TipoPlanta;
+import com.mendoplant.app.model.TipoSustrato;
 import com.mendoplant.app.repository.OfertaDiaRepository;
 import com.mendoplant.app.repository.PlantRepository;
 import com.mendoplant.app.repository.PromocionRepository;
+import com.mendoplant.app.service.EtiquetasUtil;
 import com.mendoplant.app.service.PromocionService;
 import com.mendoplant.app.service.SiteConfigService;
 import lombok.RequiredArgsConstructor;
@@ -21,11 +31,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -53,6 +63,7 @@ public class PromocionServiceImpl implements PromocionService {
     private final OfertaDiaRepository ofertaDiaRepository;
     private final PlantRepository plantRepository;
     private final SiteConfigService siteConfigService;
+    private final EtiquetasUtil etiquetasUtil;
 
     /** Umbral de envío gratis de respaldo (application.yml/entorno) si no hay fila en site_config. */
     @Value("${app.envio.gratis-desde:0}")
@@ -77,9 +88,7 @@ public class PromocionServiceImpl implements PromocionService {
         BigDecimal mejor = BigDecimal.ZERO;
         int dia = diaSemanaISO();
 
-        java.util.Optional<OfertaDia> ofertaOpt = ofertaDiaRepository.findByDiaSemanaAndActivaTrue(dia);
-        if (ofertaOpt.isPresent()) {
-            OfertaDia oferta = ofertaOpt.get();
+        for (OfertaDia oferta : ofertaDiaRepository.findByDiaSemanaAndActivaTrue(dia)) {
             if (oferta.getPlanta() != null
                     && java.util.Objects.equals(oferta.getPlanta().getId(), plant.getId())
                     && oferta.getPorcentaje() != null
@@ -127,20 +136,21 @@ public class PromocionServiceImpl implements PromocionService {
         if (plant == null) {
             return false;
         }
-        return ofertaDiaRepository.findByDiaSemanaAndActivaTrue(diaSemanaISO())
-                .map(oferta -> oferta.getPlanta() != null
-                        && java.util.Objects.equals(oferta.getPlanta().getId(), plant.getId()))
-                .orElse(false);
+        return ofertaDiaRepository.findByDiaSemanaAndActivaTrue(diaSemanaISO()).stream()
+                .anyMatch(oferta -> oferta.getPlanta() != null
+                        && java.util.Objects.equals(oferta.getPlanta().getId(), plant.getId()));
     }
 
     @Override
     public List<Plant> ofertasDelDia() {
-        return ofertaDiaRepository.findByDiaSemanaAndActivaTrue(diaSemanaISO())
-                .map(oferta -> plantRepository.findById(oferta.getPlanta().getId())
-                        .filter(Plant::isActivo)
-                        .map(List::of)
-                        .orElseGet(List::of))
-                .orElseGet(List::of);
+        return ofertaDiaRepository.findByDiaSemanaAndActivaTrue(diaSemanaISO()).stream()
+                .map(oferta -> oferta.getPlanta() == null ? null : oferta.getPlanta().getId())
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .map(plantRepository::findById)
+                .flatMap(java.util.Optional::stream)
+                .filter(Plant::isActivo)
+                .toList();
     }
 
     @Override
@@ -168,15 +178,18 @@ public class PromocionServiceImpl implements PromocionService {
                     .build());
         }
 
-        promos.add(PromocionDTO.builder()
-                .titulo("Combos que arman jardín")
-                .subtitulo("Plantas + macetas + accesorios a precio especial")
-                .badge("Combos")
-                .color("combo")
-                .slug("combos")
-                .imagenUrl("/images/promo-combos.svg")
-                .activa(true)
-                .build());
+        boolean hayCombos = !plantRepository.findByActivoTrueAndEsComboTrueOrderByFechaPublicacionDesc().isEmpty();
+        if (hayCombos) {
+            promos.add(PromocionDTO.builder()
+                    .titulo("Combos que arman jardín")
+                    .subtitulo("Plantas + macetas + accesorios a precio especial")
+                    .badge("Combos")
+                    .color("combo")
+                    .slug("combos")
+                    .imagenUrl("/images/promo-combos.svg")
+                    .activa(true)
+                    .build());
+        }
 
         promos.add(PromocionDTO.builder()
                 .titulo("Oferta del día")
@@ -201,6 +214,14 @@ public class PromocionServiceImpl implements PromocionService {
                 .build());
 
         return promos;
+    }
+
+    @Override
+    public long contarPromocionesActivas() {
+        long activas = promocionRepository.findByActivaTrue().size();
+        boolean hayCombos = !plantRepository
+                .findByActivoTrueAndEsComboTrueOrderByFechaPublicacionDesc().isEmpty();
+        return activas + (hayCombos ? 1 : 0);
     }
 
     @Override
@@ -286,8 +307,16 @@ public class PromocionServiceImpl implements PromocionService {
     }
 
     @Override
+    @Transactional
+    public void eliminarPromocion(Long id) {
+        Promocion promo = promocionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Promoción no encontrada con id: " + id));
+        promocionRepository.delete(promo);
+    }
+
+    @Override
     public List<OfertaDia> listarOfertasDia() {
-        return ofertaDiaRepository.findAllByOrderByDiaSemanaAsc();
+        return ofertaDiaRepository.findAllByOrderByDiaSemanaAscOrdenAsc();
     }
 
     @Override
@@ -300,12 +329,44 @@ public class PromocionServiceImpl implements PromocionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Planta no encontrada con id: " + plantaId));
         BigDecimal pct = clampPorcentaje(porcentaje == null ? BigDecimal.ZERO : porcentaje);
 
-        OfertaDia oferta = ofertaDiaRepository.findByDiaSemana(diaSemana).orElseGet(() ->
-                OfertaDia.builder().diaSemana(diaSemana).build());
-        oferta.setPlanta(planta);
-        oferta.setPorcentaje(pct);
-        oferta.setActiva(activa);
-        return ofertaDiaRepository.save(oferta);
+        List<OfertaDia> anteriores = ofertaDiaRepository.findByDiaSemana(diaSemana);
+        int orden = anteriores.size();
+        ofertaDiaRepository.deleteAll(anteriores);
+        ofertaDiaRepository.flush();
+        return ofertaDiaRepository.save(OfertaDia.builder()
+                .diaSemana(diaSemana)
+                .planta(planta)
+                .porcentaje(pct)
+                .activa(activa)
+                .orden(orden)
+                .build());
+    }
+
+    @Override
+    @Transactional
+    public void guardarOfertasDia(int diaSemana, List<Long> plantaIds, BigDecimal porcentaje, boolean activa) {
+        if (diaSemana < 1 || diaSemana > 7) {
+            throw new IllegalArgumentException("Día de semana inválido (1=lunes..7=domingo): " + diaSemana);
+        }
+        ofertaDiaRepository.deleteAll(ofertaDiaRepository.findByDiaSemana(diaSemana));
+        ofertaDiaRepository.flush();
+        if (plantaIds == null || plantaIds.isEmpty()) {
+            return;
+        }
+        BigDecimal pct = clampPorcentaje(porcentaje == null ? BigDecimal.ZERO : porcentaje);
+        LinkedHashSet<Long> ids = new LinkedHashSet<>(plantaIds);
+        int orden = 0;
+        for (Long id : ids) {
+            Plant planta = plantRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Planta no encontrada con id: " + id));
+            ofertaDiaRepository.save(OfertaDia.builder()
+                    .diaSemana(diaSemana)
+                    .planta(planta)
+                    .porcentaje(pct)
+                    .activa(activa)
+                    .orden(orden++)
+                    .build());
+        }
     }
 
     @Override
@@ -494,18 +555,87 @@ public class PromocionServiceImpl implements PromocionService {
         if (promo.getClima() != null && !plant.getClimas().contains(promo.getClima())) {
             return false;
         }
-        if (promo.getTipoAplicacion() == null) {
+        TipoAplicacion tipo = promo.getTipoAplicacion();
+        if (tipo == null) {
             return false;
         }
-        return switch (promo.getTipoAplicacion()) {
+        return switch (tipo) {
             case TODAS -> true;
             case CATEGORIA -> promo.getCategoria() != null
                     && plant.getCategoria() != null
                     && java.util.Objects.equals(promo.getCategoria().getId(), plant.getCategoria().getId());
-            case PLANTAS -> !promo.getPlantas().isEmpty()
-                    && promo.getPlantas().stream()
-                    .anyMatch(pp -> java.util.Objects.equals(pp.getId(), plant.getId()));
+            case PLANTAS, MACETAS, SOPORTES, SUSTRATOS -> {
+                if (tieneEtiqueta(promo)) {
+                    yield coincideTipoProducto(tipo, plant)
+                            && coincideEtiqueta(promo.getEtiquetaCategoria(), promo.getEtiquetaValor(), plant);
+                }
+                // Compatibilidad: rebajas de vendedor y promociones antiguas que
+                // guardaban una lista explícita de plantas.
+                yield tipo == TipoAplicacion.PLANTAS
+                        && promo.getPlantas() != null
+                        && !promo.getPlantas().isEmpty()
+                        && promo.getPlantas().stream()
+                        .anyMatch(pp -> java.util.Objects.equals(pp.getId(), plant.getId()));
+            }
         };
+    }
+
+    private boolean tieneEtiqueta(Promocion promo) {
+        return promo != null
+                && promo.getEtiquetaCategoria() != null
+                && promo.getEtiquetaValor() != null
+                && !promo.getEtiquetaValor().isBlank();
+    }
+
+    /** El producto debe pertenecer al tipo elegido (plantas, macetas, soportes o sustratos). */
+    private boolean coincideTipoProducto(TipoAplicacion tipo, Plant plant) {
+        if (plant == null) {
+            return false;
+        }
+        String categoria = plant.getCategoria() == null ? null : plant.getCategoria().getNombre();
+        boolean maceta = esCategoria(categoria, "macetas");
+        boolean soporte = esCategoria(categoria, "soportes");
+        boolean sustrato = esCategoria(categoria, "sustratos");
+        return switch (tipo) {
+            case MACETAS -> maceta;
+            case SOPORTES -> soporte;
+            case SUSTRATOS -> sustrato;
+            case PLANTAS -> !maceta && !soporte && !sustrato && !plant.isEsCombo();
+            default -> true;
+        };
+    }
+
+    private boolean esCategoria(String categoria, String esperada) {
+        return categoria != null && categoria.trim().equalsIgnoreCase(esperada);
+    }
+
+    /** ¿La planta/producto tiene la etiqueta concreta dentro de la categoría elegida? */
+    private boolean coincideEtiqueta(CategoriaEtiqueta categoria, String valor, Plant plant) {
+        if (categoria == null || valor == null || valor.isBlank() || plant == null) {
+            return false;
+        }
+        return switch (categoria) {
+            case AMBIENTE -> contiene(plant.getAmbientes(), valor, Ambiente.class);
+            case CUIDADO -> contiene(plant.getNivelesCuidado(), valor, NivelCuidado.class);
+            case TAMANO -> contiene(plant.getTamanos(), valor, Tamano.class);
+            case LUZ -> contiene(plant.getLuces(), valor, TipoLuz.class);
+            case CLIMA -> contiene(plant.getClimas(), valor, TipoClima.class);
+            case TIPO_PLANTA -> contiene(plant.getTiposPlanta(), valor, TipoPlanta.class);
+            case TIPO_MACETA -> contiene(plant.getTiposMaceta(), valor, TipoMaceta.class);
+            case TIPO_SUSTRATO -> contiene(plant.getTiposSustrato(), valor, TipoSustrato.class);
+            case TIPO_ACCESORIO -> contiene(plant.getTiposAccesorio(), valor, TipoAccesorio.class);
+        };
+    }
+
+    private <E extends Enum<E>> boolean contiene(Set<E> valores, String valor, Class<E> tipo) {
+        if (valores == null || valores.isEmpty()) {
+            return false;
+        }
+        try {
+            return valores.contains(Enum.valueOf(tipo, valor.trim()));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 
     private BigDecimal clampPorcentaje(BigDecimal pct) {
@@ -529,6 +659,11 @@ public class PromocionServiceImpl implements PromocionService {
         sb.append(promocionPorcentaje(promo.getPorcentaje())).append("% de descuento");
         if (promo.getClima() != null) {
             sb.append(" en plantas ").append(nombreClima(promo.getClima()));
+        } else if (promo.getTipoAplicacion() != null && promo.getTipoAplicacion().esPorEtiqueta()
+                && tieneEtiqueta(promo)) {
+            sb.append(" en ").append(promo.getEtiquetaCategoria().getEtiqueta())
+                    .append(": ").append(etiquetasUtil.valorEtiqueta(
+                            promo.getEtiquetaCategoria(), promo.getEtiquetaValor()));
         } else if (promo.getTipoAplicacion() == TipoAplicacion.CATEGORIA && promo.getCategoria() != null) {
             sb.append(" en ").append(promo.getCategoria().getNombre());
         } else if (promo.getTipoAplicacion() == TipoAplicacion.PLANTAS) {
@@ -575,6 +710,12 @@ public class PromocionServiceImpl implements PromocionService {
      * individual se aplica igual, pero no genera cartel de promoción.
      */
     private boolean esPromocionPublicable(Promocion promo) {
+        if (promo == null || promo.getTipoAplicacion() == null) {
+            return false;
+        }
+        if (promo.getTipoAplicacion().esPorEtiqueta() && tieneEtiqueta(promo)) {
+            return true;
+        }
         return promo.getTipoAplicacion() != TipoAplicacion.PLANTAS
                 || (promo.getPlantas() != null && promo.getPlantas().size() > 1);
     }

@@ -15,7 +15,6 @@ INSERT IGNORE INTO plantas_ambiente (planta_id, valor) VALUES
 (12,'EXTERIOR'), -- Crassula ovata
 (13,'EXTERIOR'), -- Echeveria elegans
 (14,'EXTERIOR'), -- Aloe vera
-(15,'EXTERIOR'), -- Haworthia fasciata
 (16,'EXTERIOR'), -- Palmera Phoenix
 (17,'EXTERIOR'), -- Hiedra inglesa
 (18,'EXTERIOR'), -- Aspidistra

@@ -1,6 +1,7 @@
 package com.mendoplant.app.service;
 
 import com.mendoplant.app.model.Ambiente;
+import com.mendoplant.app.model.CategoriaEtiqueta;
 import com.mendoplant.app.model.NivelCuidado;
 import com.mendoplant.app.model.Plant;
 import com.mendoplant.app.model.Tamano;
@@ -14,8 +15,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -67,6 +70,68 @@ public class EtiquetasUtil {
         }
 
         return etiquetas;
+    }
+
+    public Map<String, String> cuidados(Plant planta) {
+        Map<String, String> cuidados = new LinkedHashMap<>();
+        if (planta == null) {
+            return cuidados;
+        }
+        boolean seco = planta.getClimas().contains(TipoClima.SECO);
+        boolean tropical = planta.getClimas().contains(TipoClima.TROPICAL);
+        boolean humedo = planta.getClimas().contains(TipoClima.HUMEDO);
+        boolean frio = planta.getClimas().contains(TipoClima.FRIO);
+        boolean cactus = planta.getTiposPlanta().contains(TipoPlanta.CACTUS);
+        boolean suculenta = planta.getTiposPlanta().contains(TipoPlanta.SUCULENTA);
+        boolean helecho = planta.getTiposPlanta().contains(TipoPlanta.HELECHO);
+        boolean orquidea = planta.getTiposPlanta().contains(TipoPlanta.ORQUIDEA);
+
+        String riego;
+        if (cactus || suculenta || seco) {
+            riego = "Poco riego: cada 15 a 20 días en verano y 30 días en invierno. Dejá secar la tierra entre riegos.";
+        } else if (tropical || humedo || helecho || orquidea) {
+            riego = "Riego frecuente: 2 o 3 veces por semana. Mantené la tierra húmeda sin encharcar la maceta.";
+        } else {
+            riego = "Riego moderado: 1 o 2 veces por semana. Regá cuando la capa superior del sustrato esté seca.";
+        }
+
+        String temperatura;
+        if (frio) {
+            temperatura = "15 a 22 °C. Protegela de heladas y corrientes de aire frío.";
+        } else if (tropical || humedo) {
+            temperatura = "18 a 28 °C. Evitá temperaturas menores a 12 °C.";
+        } else if (cactus || suculenta || seco) {
+            temperatura = "15 a 30 °C. Tolera bien el calor y la sequedad ambiental.";
+        } else {
+            temperatura = "15 a 25 °C. Estable todo el año, sin cambios bruscos.";
+        }
+
+        String humedad;
+        if (tropical || humedo || helecho || orquidea) {
+            humedad = "Alta (50-70%). Podés rociar las hojas con agua sin cal.";
+        } else if (cactus || suculenta || seco) {
+            humedad = "Baja (30-40%). Prefiere ambiente seco y bien ventilado.";
+        } else {
+            humedad = "Media (40-60%). Un plato con agua cerca ayuda en ambientes secos.";
+        }
+
+        String luz = planta.getLuces().isEmpty()
+                ? "Luz indirecta brillante, sin sol directo prolongado."
+                : String.join(", ", luces(planta.getLuces())) + ". Evitá cambios bruscos de exposición.";
+        String sustrato = planta.getTiposSustrato().isEmpty()
+                ? "Sustrato universal con buen drenaje."
+                : String.join(", ", tiposSustrato(planta.getTiposSustrato())) + ".";
+        String nivel = planta.getNivelesCuidado().isEmpty()
+                ? "Fácil: apta para Principiante."
+                : String.join(", ", nivelesCuidado(planta.getNivelesCuidado())) + ".";
+
+        cuidados.put("Riego", riego);
+        cuidados.put("Luz", luz);
+        cuidados.put("Temperatura", temperatura);
+        cuidados.put("Humedad", humedad);
+        cuidados.put("Sustrato", sustrato);
+        cuidados.put("Dificultad", nivel);
+        return cuidados;
     }
 
     /* Etiquetas legibles de un conjunto de valores (cada atributo admite varias). */
@@ -140,7 +205,30 @@ public class EtiquetasUtil {
         return s;
     }
 
-public String ambiente(Ambiente valor) {
+    /** Etiqueta legible de un valor de promoción guardado como texto (por ejemplo "INTERIOR" → "Interior"). */
+    public String valorEtiqueta(CategoriaEtiqueta categoria, String valor) {
+        if (categoria == null || valor == null || valor.isBlank()) {
+            return valor == null ? "" : valor;
+        }
+        try {
+            String v = valor.trim().toUpperCase();
+            return switch (categoria) {
+                case AMBIENTE -> ambiente(Ambiente.valueOf(v));
+                case CUIDADO -> nivelCuidado(NivelCuidado.valueOf(v));
+                case TAMANO -> tamano(Tamano.valueOf(v));
+                case LUZ -> luz(TipoLuz.valueOf(v));
+                case CLIMA -> clima(TipoClima.valueOf(v));
+                case TIPO_PLANTA -> tipoPlanta(TipoPlanta.valueOf(v));
+                case TIPO_MACETA -> tipoMaceta(TipoMaceta.valueOf(v));
+                case TIPO_SUSTRATO -> tipoSustrato(TipoSustrato.valueOf(v));
+                case TIPO_ACCESORIO -> tipoAccesorio(TipoAccesorio.valueOf(v));
+            };
+        } catch (IllegalArgumentException ex) {
+            return valor;
+        }
+    }
+
+    public String ambiente(Ambiente valor) {
         if (valor == null) return "";
         return switch (valor) {
             case INTERIOR -> "Interior";

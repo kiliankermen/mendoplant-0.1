@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Datos de la empresa')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="mp-terms-hero">
+    <div class="container py-5">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <span class="mp-terms-icon"><i class="bi bi-building"></i></span>
+            <div>
+                <span class="badge badge-luz mb-2">Información legal</span>
+                <h1 class="mp-page-title mb-1">Datos de la empresa</h1>
+                <p class="mp-terms-lead mb-0">Identidad y medios de contacto de Plant Finder.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container my-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <article class="mp-terms-card">
+                <div class="mp-terms-card-head">
+                    <div>
+                        <h2 class="h5 mb-1">Información de contacto</h2>
+                        <span class="text-muted small">Publicado por Mendo Plant</span>
+                    </div>
+                </div>
+                <div class="mp-terms-body">
+                    <ul class="mp-terms-list">
+                        <li><strong>Nombre comercial:</strong> Plant Finder</li>
+                        <li><strong>Titular:</strong> Javier Bertinatto</li>
+                        <li><strong>Domicilio:</strong> Las Heras 5539, Mendoza, Argentina</li>
+                        <li><strong>Correo electrónico:</strong> plantfinder@help</li>
+                        <li><strong>Teléfono:</strong> 2613400752</li>
+                        <li><strong>Sitio web:</strong> https://plantfinder/</li>
+                    </ul>
+                    <h3 class="mp-terms-h2">Datos fiscales y registrales</h3>
+                    <p class="mp-terms-p">La información fiscal y registral se incorporará cuando corresponda, una vez completada la inscripción legal de la actividad comercial.</p>
+                    <p class="mp-terms-p">Para consultas sobre el uso de tus datos, consultá la <a th:href="@{/privacidad}">política de privacidad</a>. Las condiciones de compra están disponibles en <a th:href="@{/terminos}">términos y condiciones</a>.</p>
+                </div>
+            </article>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

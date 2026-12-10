@@ -53,6 +53,12 @@ public interface PromocionService {
     /** Carteles de promociones activas para la portada. */
     List<PromocionDTO> promocionesActivas();
 
+    /**
+     * Cantidad de promociones vigentes hoy: promociones activas más el bloque de combos,
+     * que cuenta como una sola promoción (aunque haya varios combos publicados).
+     */
+    long contarPromocionesActivas();
+
     /** Filtra una lista de plantas por una promoción dada (slug de banner). */
     List<Plant> filtrarPorPromo(String slug, List<Plant> plantas);
 
@@ -71,10 +77,16 @@ public interface PromocionService {
     /** Eliminación lógica: marca la promoción como inactiva. */
     void desactivarPromocion(Long id);
 
+    /** Eliminación definitiva de la promoción. */
+    void eliminarPromocion(Long id);
+
     List<OfertaDia> listarOfertasDia();
 
     /** Guarda (crea o actualiza) la oferta del día para un día de semana ISO. */
     OfertaDia guardarOfertaDia(int diaSemana, Long plantaId, BigDecimal porcentaje, boolean activa);
+
+    /** Reemplaza todas las plantas de un día con el mismo porcentaje de descuento. */
+    void guardarOfertasDia(int diaSemana, List<Long> plantaIds, BigDecimal porcentaje, boolean activa);
 
     /** Rebajas activas de un vendedor (paquetes e individuales). */
     List<Promocion> listarRebajasVendedor(String email);

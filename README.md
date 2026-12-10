@@ -1,129 +1,104 @@
-# Mendo Plant 🌿
+# MendoPlant / Plant Finder
 
-E-Commerce / Marketplace de venta de plantas, desarrollado con **Java 17 + Spring Boot 3**.
+Marketplace de plantas, macetas, soportes y sustratos para Mendoza. Prototipo funcional
+multiplataforma construido como aplicación web responsive: una sola base de código se consume
+desde computadora, tablet y teléfono sin instalar binarios nativos.
 
-## Stack
+## Stack real
 
-- Java 17, Spring Boot 3.3.4
-- Spring Data JPA + H2 (en memoria, fácil de migrar a PostgreSQL — ver comentarios en `pom.xml` y `application.yml`)
-- Spring Security 6 (Form Login por sesión, BCrypt)
-- Thymeleaf + Bootstrap 5 (CDN)
-- Lombok, Maven
-- Manejo global de excepciones con `@ControllerAdvice`
+- Java 17, Spring Boot 3.3.4, Maven 3.9+.
+- Spring MVC + Thymeleaf 3 (renderizado del lado del servidor, 46 plantillas).
+- Spring Security 6: form login, sesión, BCrypt, roles y CSRF.
+- Spring Data JPA + Hibernate, MySQL 8/XAMPP y Flyway (V1 a V26).
+- Bootstrap 5.3.3, Bootstrap Icons y CSS propio con capa mobile-first.
+- Lombok, manejo global de excepciones y validación con Bean Validation.
+- PWA básica: `manifest.webmanifest` + `sw.js` para contenido estático; instalable desde el navegador.
+- Mercado Pago Checkout Pro con webhook y modo simulado; SMTP opcional (sin host, el correo se imprime en consola).
+
+## Arquitectura
+
+Cliente web (navegador) → Controladores MVC → Servicios → Repositorios JPA → MySQL.
+Es una arquitectura cliente/servidor con MVC del lado del servidor: Spring naturaliza el
+patrón y mantiene delgados los controladores, centraliza reglas en servicios y aísla la
+persistencia detrás de interfaces. La vista se compone con fragmentos Thymeleaf y Bootstrap.
+
+Paquetes principales: `config`, `security`, `model`, `dto`, `repository`, `service`,
+`service.impl`, `controller`, `exception`. Los secretos se leen de variables de entorno.
 
 ## Cómo ejecutar
 
-Requisitos: JDK 17+ y Maven (o el wrapper `./mvnw` si lo agregás con `mvn -N io.takari:maven:wrapper`).
+Requisitos: JDK 17+, Maven 3.9+ y MySQL 8/XAMPP en `127.0.0.1:3306`.
 
 ```bash
+git clone https://github.com/kiliankermen/mendoplant-0.1.git
+cd mendoplant-0.1
+copy .env.example .env
 mvn spring-boot:run
 ```
 
-La aplicación queda disponible en **http://localhost:8080**.
+Abrir `http://localhost:8080`. El esquema `mendoplant_01` se crea automáticamente y Flyway
+aplica las migraciones V1 a V26 desde `src/main/resources/db/migration/`.
 
-## Variables de entorno (credenciales fuera del repo)
+Empaquetado:
 
-Todas las credenciales se leen **por variables de entorno**, nunca desde el repo.
-Copiá `.env.example` a `.env` (queda ignorado por `.gitignore`) y exportá las
-variables antes de arrancar:
-
-| Variable | Para qué sirve |
-|----------|----------------|
-| `MYSQL_USER` / `MYSQL_PASSWORD` | Credenciales de MySQL (XAMPP). |
-| `MAIL_HOST` / `MAIL_PORT` / `MAIL_USER` / `MAIL_PASSWORD` / `MAIL_FROM` | SMTP para los códigos de verificación. Sin `MAIL_HOST` el código se imprime en consola. |
-| `URL_PUBLICA` | URL pública de la app (la usa Mercado Pago para el webhook). |
-| `MP_ACCESS_TOKEN` / `MP_SANDBOX` | Checkout Pro de Mercado Pago. Sin token cae al flujo simulado. |
-| `ENVIO_TARIFA_PLANA` / `ENVIO_GRATIS_DESDE` | Tarifas de envío. |
-| `FACTURACION_*` | Datos de facturación (proveedor, punto de venta, CUIT, etc.). |
-
-Consola H2 (para inspeccionar la base en memoria): **http://localhost:8080/h2-console**
-- JDBC URL: `jdbc:h2:mem:mendoplantdb`
-- Usuario: `sa` — Password: (vacío)
-
-## Usuarios de prueba (cargados por `data.sql`)
-
-| Rol   | Email                    | Password      |
-|-------|--------------------------|---------------|
-| Admin | admin@mendoplant.com     | Admin123!     |
-| User  | usuario@mendoplant.com   | Usuario123!   |
-
-## Estructura del proyecto
-
-```
-src/main/java/com/mendoplant/app/
- ├── config/          SecurityConfig
- ├── security/        UserPrincipal, CustomUserDetailsService
- ├── model/            Entidades JPA (User, Plant, Order, OrderItem, BlogPost, CareGuide,
- │                      Category, SiteConfig) y Enums (Role, Tamano, TipoLuz, TipoMaceta,
- │                      TipoSustrato, EstadoOrden)
- ├── dto/              DTOs de entrada para formularios (UserRegistrationDTO, PlantDTO, etc.)
- ├── repository/       Interfaces JpaRepository (+ JpaSpecificationExecutor para filtros)
- ├── service/          Interfaces de servicio
- ├── service/impl/     Implementaciones con la lógica de negocio
- ├── controller/       Controladores MVC (Home, Auth, Plant, Wishlist, Order, Blog, Admin)
- └── exception/        Excepciones de dominio + GlobalExceptionHandler
-
-src/main/resources/
- ├── application.yml
- ├── data.sql           Datos iniciales (usuarios, categorías, plantas, blog, guías, config)
- ├── templates/          Vistas Thymeleaf organizadas por módulo
- └── static/css/
+```bash
+mvn -DskipTests clean package
+java -jar target/mendo-plant.jar
 ```
 
-## Funcionalidades incluidas
+## Variables de entorno
 
-- Registro, login/logout, cambio de contraseña.
-- Catálogo de plantas con filtro avanzado (categoría, luz, tamaño, sustrato, rango de precio, texto).
-- Publicación, edición y baja lógica de plantas por parte de usuarios autenticados (dueño o admin).
-- Wishlist (agregar/quitar/listar).
-- Compra con **Mercado Pago (Checkout Pro)**: reserva de stock, preferencia de pago,
-  webhook de notificación y verificación manual; sin token configurado cae a compra simulada.
-- Blog con slugs auto-generados y guías de cuidado (por planta o por categoría genérica).
-- Panel de administración: categorías, usuarios (rol/estado), blog, guías de cuidado y
-  contenido dinámico del Home / Términos y Condiciones.
+| Variable | Uso |
+|---|---|
+| `MYSQL_USER` / `MYSQL_PASSWORD` | Conexión a MySQL. |
+| `MAIL_HOST` / `MAIL_PORT` / `MAIL_USER` / `MAIL_PASSWORD` / `MAIL_FROM` | SMTP; sin `MAIL_HOST` se usa consola. |
+| `URL_PUBLICA` | URL alcanzable para el webhook de Mercado Pago. |
+| `MP_ACCESS_TOKEN` / `MP_SANDBOX` | Checkout Pro; sin token se usa pago simulado. |
+| `ENVIO_TARIFA_PLANA` / `ENVIO_GRATIS_DESDE` | Cálculo de envío. |
+| `FACTURACION_*` | Punto de venta, letra, CUIT y datos del emisor. |
+
+## Usuarios de prueba
+
+Los datos se cargan con las migraciones `V2__datos_iniciales.sql` y
+`V4__roles_vendedor_admin.sql`, no con `data.sql`.
+
+| Rol | Email | Password |
+|---|---|---|
+| Admin | admin@mendoplant.com | Admin123! |
+| Vendedor | usuario@mendoplant.com | Usuario123! |
+
+## Funcionalidades
+
+- Catálogo con búsqueda y filtros combinables (categoría, precio, luz, ambiente, clima, tamaño, cuidado).
+- Fichas con galería, stock, cuidados y compra.
+- Registro, login, logout, perfil, avatar, cambio de contraseña y recuperación por token.
+- Carrito persistente para invitados y usuarios, con respeto de stock.
+- Checkout con envío, pago simulado o Mercado Pago, orden, factura imprimible e historial.
+- Favoritos, notificaciones, blog, guías de cuidado y contenido editable.
+- Panel del vendedor (publicación, edición, retiro, combos y rebajas) y panel de administración.
+- Diseño responsive mobile-first, menú inferior móvil y PWA instalable.
+
+## Interfaces y evidencia académica
+
+- Informe final: `C:\Users\kilia\Downloads\ADI\FINAL DE ADI - Kilian Kermen.pdf`.
+- Capturas, kanban y trazabilidad: `docs/GESTION-ADI.md`.
+- Métodos de testing UX: `docs/TESTING-UX-ADI.md`.
 
 ## Notas de diseño
 
-- `TipoMaceta` y `TipoSustrato` se modelaron como **Enum** (alternativa permitida en la
-  consigna) por simplicidad; `Category`, en cambio, es una entidad con CRUD propio en el
-  panel de administración, tal como se pidió explícitamente.
-- La baja de una planta es lógica (`activo = false`), no se borra el registro, para preservar
-  la integridad de órdenes históricas que la referencian.
-- `SiteConfig` implementa el contenido dinámico del Home y los Términos como pares clave/valor,
-  editables desde `/admin/contenido`.
+- La baja de usuarios y plantas es lógica para preservar órdenes históricas.
+- `Item` congela `precio_unitario`; la factura es única por orden.
+- `TipoMaceta` y `TipoSustrato` son enums; `Category` es entidad administrable.
+- `SiteConfig` permite editar Home y Términos desde `/admin/contenido`.
 
-## Mercado Pago (Checkout Pro)
+## Mercado Pago
 
-La compra reserva stock creando la orden en `PENDIENTE` y redirige al checkout de
-Mercado Pago. El cobro se confirma por **webhook** (`/api/pagos/notificaciones`) o por
-**verificación a demanda** (botón "Verificar estado del pago" en la orden).
+La orden nace `PENDIENTE`, reserva stock y crea la preferencia. El cobro se confirma por webhook
+(`POST /api/pagos/notificaciones`) o verificación manual. Sin token se usa el flujo simulado.
+Si el pago se cancela, el stock se repone.
 
-1. Creá una aplicación en https://www.mercadopago.com.ar/developers (con cuenta de
-   prueba/sandbox para desarrollo).
-2. Configurá las variables de entorno al ejecutar:
+## Migración a otra base de datos
 
-   ```bash
-   set MP_ACCESS_TOKEN=TEST-XXXXXXXXXXXXXXXXXXXX
-   set MP_SANDBOX=true
-   set URL_PUBLICA=http://localhost:8080
-   mvn spring-boot:run
-   ```
-
-   - `MP_SANDBOX=true` usa `sandbox_init_point` y las tarjetas de prueba de Mercado Pago.
-   - `URL_PUBLICA` debe ser una URL **alcanzable desde internet**: Mercado Pago la usa
-     para el webhook y para devolverte al sitio después de pagar. En desarrollo usá un
-     túnel (ngrok/cloudflared) y apuntá ahí `URL_PUBLICA`.
-3. Si **no** hay access token, el checkout cae al *flujo simulado* (compra sin pago real),
-   útil para demos.
-4. Estados: `PENDIENTE` (esperando cobro) → `COMPLETADO` (pago aprobado) o `CANCELADO`
-   (pago rechazado/cancelado; el stock reservado se repone automáticamente).
-
-
-
-## Migrar a PostgreSQL
-
-1. Agregar la dependencia de `org.postgresql:postgresql` en `pom.xml` (ya está comentada ahí).
-2. En `application.yml`, cambiar `datasource.url`, `driver-class-name` y el dialect de Hibernate
-   (instrucciones detalladas en los comentarios de ese archivo).
-3. Ajustar `ddl-auto` a `validate`/`none` y migrar el esquema con Flyway o Liquibase en un
-   entorno productivo.
+Flyway es la fuente de verdad del esquema. Para migrar a PostgreSQL se debe reemplazar el
+conector y `flyway-mysql` en `pom.xml`, ajustar `application.yml` y crear una nueva migración;
+nunca editar una migración ya aplicada.

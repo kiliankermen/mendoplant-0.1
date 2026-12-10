@@ -2,6 +2,111 @@
 (function () {
     'use strict';
 
+    function iniciarTipeoInmediato() {
+        if (document.documentElement.dataset.tipeoInmediatoListo) return;
+        document.documentElement.dataset.tipeoInmediatoListo = '1';
+        if (document.body.classList.contains('mp-home-editor') || window.location.pathname.indexOf('/editar/inicio') === 0) return;
+        document.querySelectorAll('.mp-tag-row-txt').forEach(function (el) {
+            if (el.dataset.tipeoIniciado || el.isContentEditable) return;
+            el.dataset.tipeoIniciado = '1';
+            el.setAttribute('role', 'button');
+            el.setAttribute('tabindex', '0');
+            var texto = el.textContent;
+            el.textContent = '';
+            var i = 0;
+            function mostrarTodo() {
+                el.textContent = texto;
+                i = texto.length;
+            }
+            el.addEventListener('click', mostrarTodo);
+            el.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    mostrarTodo();
+                }
+            });
+            (function tipearLetra() {
+                i = Math.min(i + 2, texto.length);
+                el.textContent = texto.slice(0, i);
+                if (i < texto.length) {
+                    setTimeout(tipearLetra, 22);
+                }
+            })();
+        });
+    }
+    window.mpIniciarTipeoInmediato = iniciarTipeoInmediato;
+
+    function iniciarEfectosHero() {
+        if (document.documentElement.dataset.heroEfectosListos) return;
+        document.documentElement.dataset.heroEfectosListos = '1';
+        // Efectos de las tarjetas del hero al scrollear (portada):
+        // Las cartas completas (.mp-tag-card-img) rotan en orden,
+        // igual en todas las vistas (PLANTAS izq, MACETA der, SOPORTES izq).
+        var filasTags = document.querySelectorAll('.mp-tag-row');
+        var angulosTags = [-12, 12, -12];
+        var cardsTags = [];
+        var cardsTagsLen = 0;
+        filasTags.forEach(function (f) {
+            cardsTags.push(f.querySelector('.mp-tag-card-img'));
+        });
+        cardsTagsLen = cardsTags.length;
+        function rotarCardsTags() {
+            if (!cardsTagsLen) return;
+            var vh = window.innerHeight;
+            filasTags.forEach(function (fila, i) {
+                var r = fila.getBoundingClientRect();
+                var cy = r.top + r.height / 2;
+                var t = (vh - cy) / vh;
+                t = Math.max(0, Math.min(1, t));
+                var card = cardsTags[i];
+                if (card) card.style.transform = 'rotate(' + (angulosTags[i] * t).toFixed(2) + 'deg)';
+            });
+        }
+        if (cardsTagsLen) {
+            window.addEventListener('scroll', rotarCardsTags, { passive: true });
+            window.addEventListener('resize', rotarCardsTags);
+            rotarCardsTags();
+        }
+
+        // Parallax del fondo del hero (imagen): la capa .mp-hero-bg sobresale 120% arriba
+        // y ese exceso es TODO el recorrido disponible: no se frena hasta pasar
+        // el hero entero). La imagen acompaña el scroll en el MISMO sentido (al bajar se
+        // desplaza hacia abajo, al subir hacia arriba) a 0.6x la velocidad, con rAF, y con
+        // prefers-reduced-motion se cancela.
+        var heroBg = document.querySelector('.mp-hero .mp-hero-bg');
+        if (heroBg) {
+            var heroPar = heroBg.parentElement;
+            var HERO_PARALLAX_FACTOR = 0.6;
+            var heroTopInicialPar = null;
+            var heroShiftMaxPar = 0;
+            var enRafPar = false;
+            function medirParallax() {
+                heroShiftMaxPar = Math.max(0, -heroBg.offsetTop);
+                heroTopInicialPar = heroPar.getBoundingClientRect().top;
+            }
+            function aplicarParallax() {
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                var top = heroPar.getBoundingClientRect().top;
+                var shift = Math.max(0, Math.min(heroShiftMaxPar, (heroTopInicialPar - top) * HERO_PARALLAX_FACTOR));
+                heroBg.style.transform = 'translate3d(0,' + shift.toFixed(1) + 'px,0)';
+            }
+            function pedirFrameParallax() {
+                if (enRafPar) return;
+                enRafPar = true;
+                requestAnimationFrame(function () {
+                    enRafPar = false;
+                    aplicarParallax();
+                });
+            }
+            medirParallax();
+            aplicarParallax();
+            window.addEventListener('scroll', pedirFrameParallax, { passive: true });
+            window.addEventListener('resize', function () { medirParallax(); aplicarParallax(); });
+            window.addEventListener('load', medirParallax);
+        }
+    }
+    window.mpIniciarEfectosHero = iniciarEfectosHero;
+
     function iniciar() {
         // Toggle del panel de filtros (desplegable).
         // Puede haber dos botones: el del formulario (desktop) y una copia
@@ -471,8 +576,9 @@
         document.addEventListener('change', function (e) {
             var menu = e.target.closest('.mp-filtros-avanzados-menu');
             if (!menu) return;
-            var modoRadio = e.target.closest('input[name="modoFiltro"]');
+            var modoRadio = e.target.closest('input[name="modoFiltro"], input[name="modoFiltroMovil"]');
             if (modoRadio) {
+                marcarModoFiltro(modoRadio.value);
                 sincronizarModoFiltro();
                 refrescarResultado('filtro');
                 return;
@@ -587,8 +693,7 @@
             var modoToggle = !acumular || acumular.checked;
             var yaEsta = valoresDelCampo(panel, campo).some(function (i) { return i.value === valor; });
             // En modo acumulable + Excluyente, ciertas categorías admiten una sola opción.
-            var radioModo = document.querySelector('input[name="modoFiltro"]:checked');
-            var excluyente = radioModo && radioModo.value === 'EXCLUYENTE';
+            var excluyente = modoFiltroMarcado() === 'EXCLUYENTE';
             var camposUnicos = ['luces', 'nivelesCuidado', 'tiposPlanta', 'tamanos'];
             var unico = modoToggle && excluyente && camposUnicos.indexOf(campo) !== -1;
             if (unico) {
@@ -807,20 +912,29 @@
             if (!nota) nota = document.getElementById('mpToggleNota');
             if (nota) nota.hidden = !activo;
         }
+        // El modo se muestra dos veces (sidebar de escritorio y menú móvil):
+        // cada grupo tiene su propio name para que marcar uno no desmarque el otro.
+        function radiosModoFiltro() {
+            return document.querySelectorAll('input[name="modoFiltro"], input[name="modoFiltroMovil"]');
+        }
+        function modoFiltroMarcado() {
+            var radio = document.querySelector('input[name="modoFiltro"]:checked, input[name="modoFiltroMovil"]:checked');
+            return radio ? radio.value : null;
+        }
+        function marcarModoFiltro(valor) {
+            radiosModoFiltro().forEach(function (r) { r.checked = r.value === valor; });
+        }
         // Vuelca el modo elegido (Incluyente/Excluyente) como input oculto del
         // formulario de filtros, así viaja en cada submit (filtros, precio, etc.).
         function sincronizarModoFiltro() {
             var panel = document.getElementById('filtroPanel');
             if (!panel) return;
-            var radio = document.querySelector('input[name="modoFiltro"]:checked');
-            if (!radio) {
-                var radios = document.querySelectorAll('input[name="modoFiltro"]');
-                if (radios.length > 0) {
-                    radios[0].checked = true;
-                    radio = radios[0];
-                } else {
-                    return;
-                }
+            var valor = modoFiltroMarcado();
+            if (!valor) {
+                var radios = radiosModoFiltro();
+                if (radios.length === 0) return;
+                valor = radios[0].value || 'INCLUYENTE';
+                marcarModoFiltro(valor);
             }
             var oculto = panel.querySelector('input.mp-modo-hidden');
             if (!oculto) {
@@ -830,12 +944,48 @@
                 oculto.name = 'modoFiltro';
                 panel.appendChild(oculto);
             }
-            oculto.value = radio.value || 'INCLUYENTE';
+            oculto.value = valor || 'INCLUYENTE';
+        }
+        // "Categorías acumulables": OR entre grupos de filtro. El estado viaja
+        // en un input oculto del formulario para que consulta y URL coincidan.
+        function casillasCategorias() {
+            return document.querySelectorAll('#mpToggleCategorias, .mp-toggle-categorias-movil');
+        }
+        function categoriasAcumulablesActivo() {
+            var caja = document.getElementById('mpToggleCategorias');
+            if (!caja) caja = document.querySelector('.mp-toggle-categorias-movil');
+            return !!(caja && caja.checked);
+        }
+        function sincronizarCategoriasAcumulables() {
+            var panel = document.getElementById('filtroPanel');
+            if (!panel) return;
+            var oculto = panel.querySelector('input.mp-categorias-hidden');
+            if (!oculto) {
+                oculto = document.createElement('input');
+                oculto.type = 'hidden';
+                oculto.className = 'mp-categorias-hidden';
+                oculto.name = 'categoriasAcumulables';
+                panel.appendChild(oculto);
+            }
+            oculto.value = 'true';
+            oculto.disabled = !categoriasAcumulablesActivo();
         }
         document.addEventListener('change', function (e) {
-            var modoRadio = e.target.closest('input[name="modoFiltro"]');
+            var modoRadio = e.target.closest('input[name="modoFiltro"], input[name="modoFiltroMovil"]');
             if (modoRadio) {
+                marcarModoFiltro(modoRadio.value);
                 sincronizarModoFiltro();
+                refrescarResultado('filtro');
+                return;
+            }
+            var cajaCategorias = e.target.closest('#mpToggleCategorias, .mp-toggle-categorias-movil');
+            if (cajaCategorias) {
+                var activo = cajaCategorias.checked;
+                casillasCategorias().forEach(function (c) { c.checked = activo; });
+                document.querySelectorAll('#mpToggleCategoriasLabel, #mpToggleCategoriasLabelMovil').forEach(function (l) {
+                    l.classList.toggle('on', activo);
+                });
+                sincronizarCategoriasAcumulables();
                 refrescarResultado('filtro');
                 return;
             }
@@ -847,35 +997,13 @@
             var contexto = caja.closest('.dropdown-menu, .mp-togglebar, form');
             actualizarModoFiltro(activo, contexto);
             if (activo) {
-                var radiosModoCtx = contexto ? contexto.querySelectorAll('input[name="modoFiltro"]') : document.querySelectorAll('input[name="modoFiltro"]');
-                if (radiosModoCtx && radiosModoCtx.length > 0) {
-                    var algunoMarcado = Array.prototype.some.call(radiosModoCtx, function (r) { return r.checked; });
-                    if (!algunoMarcado) {
-                        radiosModoCtx[0].checked = true;
-                    } else {
-                        // asegurar que el marcado esté sincronizado
-                    }
-                } else {
-                    var radiosModo = document.querySelectorAll('input[name="modoFiltro"]');
-                    if (radiosModo.length > 0 && !Array.prototype.some.call(radiosModo, function (r) { return r.checked; })) {
-                        radiosModo[0].checked = true;
-                    }
-                }
                 sincronizarModoFiltro();
+                marcarModoFiltro(modoFiltroMarcado() || 'INCLUYENTE');
             }
             try {
                 localStorage.setItem('mp-acumulable', activo ? '1' : '0');
             } catch (err) {}
         });
-
-        // Asegura que siempre haya un modo de filtro seleccionado por defecto
-        var radiosModo = document.querySelectorAll('input[name="modoFiltro"]');
-        if (radiosModo.length > 0) {
-            var algunoMarcado = Array.prototype.some.call(radiosModo, function (r) { return r.checked; });
-            if (!algunoMarcado) {
-                radiosModo[0].checked = true;
-            }
-        }
 
         // Restaura el estado guardado del check "filtros acumulables" al recargar
         var acu = document.getElementById('mpToggleAcumular');
@@ -897,6 +1025,13 @@
             actualizarModoFiltro(acuActivo, caja.closest('.dropdown-menu'));
         });
         sincronizarModoFiltro();
+        marcarModoFiltro(modoFiltroMarcado() || 'INCLUYENTE');
+        var categoriasActivas = categoriasAcumulablesActivo();
+        casillasCategorias().forEach(function (c) { c.checked = categoriasActivas; });
+        document.querySelectorAll('#mpToggleCategoriasLabel, #mpToggleCategoriasLabelMovil').forEach(function (l) {
+            l.classList.toggle('on', categoriasActivas);
+        });
+        sincronizarCategoriasAcumulables();
 
         // Heart de favoritos: alterna sin recargar la página
         document.addEventListener('submit', function (e) {
@@ -953,7 +1088,9 @@
             if (total && datos.total != null) total.textContent = datos.total;
             var cuenta = document.getElementById('cartCount');
             if (cuenta && datos.cantidad != null) cuenta.textContent = datos.cantidad + ' ítems en tu carrito';
+            var porPlanta = {};
             (datos.items || []).forEach(function (item) {
+                porPlanta[item.plantId] = item.cantidad;
                 var fila = document.querySelector('tr[data-planta-id="' + item.plantId + '"]');
                 if (!fila) return;
                 var qty = fila.querySelector('.cart-qty');
@@ -961,6 +1098,41 @@
                 var sub = fila.querySelector('.cart-subtotal');
                 if (sub) sub.textContent = '$' + item.subtotal;
             });
+            document.querySelectorAll('[data-cart-qty-for]').forEach(function (etiqueta) {
+                var cantidad = porPlanta[etiqueta.getAttribute('data-cart-qty-for')] || 0;
+                var texto = etiqueta.querySelector('.pcart-qty-text') || etiqueta;
+                if (cantidad > 0) {
+                    texto.textContent = 'En el carrito ya hay ' + cantidad;
+                    etiqueta.hidden = false;
+                } else {
+                    texto.textContent = '';
+                    etiqueta.hidden = true;
+                }
+            });
+        }
+        function mostrarAgregado(btn, form) {
+            if (!btn) return;
+            var destino = btn.querySelector('[data-add-text]') || btn;
+            if (!destino) return;
+            if (!destino.getAttribute('data-texto-original')) {
+                destino.setAttribute('data-texto-original', destino.innerHTML);
+            }
+            var planta = form ? form.querySelector('input[name="plantId"]') : null;
+            var etiquetas = planta
+                ? document.querySelectorAll('[data-cart-qty-for="' + planta.value + '"]')
+                : btn.closest('.pcard-actions')
+                    ? btn.closest('.pcard-actions').querySelectorAll('[data-cart-qty-for]')
+                    : [];
+            etiquetas.forEach(function (etiqueta) { etiqueta.hidden = true; });
+            destino.innerHTML = '<i class="bi bi-check-lg me-1"></i>Añadido con éxito';
+            clearTimeout(destino._mpAgregadoTimer);
+            destino._mpAgregadoTimer = setTimeout(function () {
+                destino.innerHTML = destino.getAttribute('data-texto-original');
+                etiquetas.forEach(function (etiqueta) {
+                    var texto = etiqueta.querySelector('.pcart-qty-text') || etiqueta;
+                    if (texto.textContent.trim()) etiqueta.hidden = false;
+                });
+            }, 3000);
         }
         function refrescarMenuCarrito() {
             var cuerpo = document.querySelector('#cartDropdown .mp-cart-cuerpo');
@@ -987,11 +1159,34 @@
                     actualizarBadgeCarrito(datos.cantidad);
                     actualizarPaginaCarrito(datos);
                     refrescarMenuCarrito();
+                    mostrarAgregado(btn, form);
                 })
                 .catch(function () {
                     if (btn) btn.disabled = false;
                     form.submit();
                 })
+                .finally(function () { if (btn) btn.disabled = false; });
+        });
+
+        document.addEventListener('submit', function (e) {
+            var form = e.target;
+            if (!form.classList.contains('js-cart-restar')) return;
+            e.preventDefault();
+            var btn = form.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+            var headers = csrfHeaders();
+            headers['X-Requested-With'] = 'fetch';
+            fetch(form.action, { method: 'POST', headers: headers })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function (datos) {
+                    actualizarBadgeCarrito(datos.cantidad);
+                    actualizarPaginaCarrito(datos);
+                    refrescarMenuCarrito();
+                })
+                .catch(function () { form.submit(); })
                 .finally(function () { if (btn) btn.disabled = false; });
         });
 
@@ -1232,117 +1427,8 @@
                 });
             }, { passive: true });
         }
-    // Efecto máquina de escribir en los párrafos de las tarjetas (portada).
-        // Tipean al entrar en pantalla; un clic muestra el texto completo.
-        var parrafosTipo = document.querySelectorAll('.mp-tag-row-txt');
-        function tipear(el) {
-            if (el.dataset.tipeoIniciado) return;
-            el.dataset.tipeoIniciado = '1';
-            var texto = el.textContent;
-            el.textContent = '';
-            var i = 0;
-            function mostrarTodo() {
-                el.textContent = texto;
-                i = texto.length;
-            }
-            el.addEventListener('click', mostrarTodo);
-            el.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    mostrarTodo();
-                }
-            });
-            (function tipearLetra() {
-                i = Math.min(i + 2, texto.length);
-                el.textContent = texto.slice(0, i);
-                if (i < texto.length) {
-                    setTimeout(tipearLetra, 22);
-                }
-            })();
-        }
-        if ('IntersectionObserver' in window && parrafosTipo.length) {
-            var observarTipo = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                    if (entry.isIntersecting) {
-                        tipear(entry.target);
-                    }
-                });
-            }, { threshold: 0.4 });
-            parrafosTipo.forEach(function (el) {
-                el.setAttribute('role', 'button');
-                el.setAttribute('tabindex', '0');
-                observarTipo.observe(el);
-            });
-        } else {
-            parrafosTipo.forEach(function (el) {
-                el.textContent = el.textContent;
-            });
-        }
-    // Efectos de las tarjetas del hero al scrollear (portada):
-        // Las cartas completas (.mp-tag-card-img) rotan en orden,
-        // igual en todas las vistas (PLANTAS izq, MACETA der, SOPORTES izq).
-        var filasTags = document.querySelectorAll('.mp-tag-row');
-        var angulosTags = [-12, 12, -12];
-        var cardsTags = [];
-        var cardsTagsLen = 0;
-        filasTags.forEach(function (f) {
-            cardsTags.push(f.querySelector('.mp-tag-card-img'));
-        });
-        cardsTagsLen = cardsTags.length;
-        function rotarCardsTags() {
-            if (!cardsTagsLen) return;
-            var vh = window.innerHeight;
-            filasTags.forEach(function (fila, i) {
-                var r = fila.getBoundingClientRect();
-                var cy = r.top + r.height / 2;
-                var t = (vh - cy) / vh;
-                t = Math.max(0, Math.min(1, t));
-                var card = cardsTags[i];
-                if (card) card.style.transform = 'rotate(' + (angulosTags[i] * t).toFixed(2) + 'deg)';
-            });
-        }
-        if (cardsTagsLen) {
-            window.addEventListener('scroll', rotarCardsTags, { passive: true });
-            window.addEventListener('resize', rotarCardsTags);
-            rotarCardsTags();
-        }
-
-        // Parallax del fondo del hero (imagen): la capa .mp-hero-bg sobresale 120% arriba
-        // y ese exceso es TODO el recorrido disponible: no se frena hasta pasar
-        // el hero entero). La imagen acompaña el scroll en el MISMO sentido (al bajar se
-        // desplaza hacia abajo, al subir hacia arriba) a 0.6x la velocidad, con rAF, y con
-        // prefers-reduced-motion se cancela.
-        var heroBg = document.querySelector('.mp-hero .mp-hero-bg');
-        if (heroBg) {
-            var heroPar = heroBg.parentElement;
-            var HERO_PARALLAX_FACTOR = 0.6;
-            var heroTopInicialPar = null;
-            var heroShiftMaxPar = 0;
-            var enRafPar = false;
-            function medirParallax() {
-                heroShiftMaxPar = Math.max(0, -heroBg.offsetTop);
-                heroTopInicialPar = heroPar.getBoundingClientRect().top;
-            }
-            function aplicarParallax() {
-                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                var top = heroPar.getBoundingClientRect().top;
-                var shift = Math.max(0, Math.min(heroShiftMaxPar, (heroTopInicialPar - top) * HERO_PARALLAX_FACTOR));
-                heroBg.style.transform = 'translate3d(0,' + shift.toFixed(1) + 'px,0)';
-            }
-            function pedirFrameParallax() {
-                if (enRafPar) return;
-                enRafPar = true;
-                requestAnimationFrame(function () {
-                    enRafPar = false;
-                    aplicarParallax();
-                });
-            }
-            medirParallax();
-            aplicarParallax();
-            window.addEventListener('scroll', pedirFrameParallax, { passive: true });
-            window.addEventListener('resize', function () { medirParallax(); aplicarParallax(); });
-            window.addEventListener('load', medirParallax);
-        }
+        iniciarTipeoInmediato();
+        iniciarEfectosHero();
     }
 
     if (document.readyState === 'loading') {
@@ -1351,3 +1437,9 @@
         iniciar();
     }
 })();
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+    });
+}

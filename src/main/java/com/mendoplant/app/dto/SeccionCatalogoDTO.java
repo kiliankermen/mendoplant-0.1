@@ -8,12 +8,18 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-/** Sección de la portada con su título y sus plantas. */
+/** Sección de la portada con su identificador, título y plantas. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class SeccionCatalogoDTO {
+    private Long id;
     private String titulo;
     private List<Plant> plantas;
+
+    public SeccionCatalogoDTO(String titulo, List<Plant> plantas) {
+        this.titulo = titulo;
+        this.plantas = plantas;
+    }
 }

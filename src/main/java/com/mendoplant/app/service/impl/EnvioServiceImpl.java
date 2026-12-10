@@ -26,32 +26,41 @@ public class EnvioServiceImpl implements EnvioService {
 
     /** Clave en site_config con el umbral de envío gratis. */
     private static final String CLAVE_GRATIS_DESDE = "ENVIO_GRATIS_DESDE";
+    /** Clave en site_config con la tarifa plana de envío que fija el ADMIN. */
+    private static final String CLAVE_TARIFA_PLANA = "ENVIO_TARIFA_PLANA";
 
     private final EnvioRepository envioRepository;
     private final OrderRepository orderRepository;
     private final SiteConfigService siteConfigService;
 
-    /** Tarifa plana de envío ($). 0 = gratis. */
-    @Value("${app.envio.tarifa-plana:0}")
-    private BigDecimal tarifaPlana;
+    /** Tarifa plana de respaldo (application.yml/entorno) si no hay fila en site_config. */
+    @Value("${app.envio.tarifa-plana:5000}")
+    private BigDecimal tarifaPlanaRespaldo;
 
     /** Umbral de envío gratis de respaldo (application.yml/entorno) si no hay fila en site_config. */
     @Value("${app.envio.gratis-desde:0}")
     private BigDecimal gratisDesdeRespaldo;
 
-    /**
-     * Umbral de envío gratis vigente. Fuente única: site_config (DB). Si la fila
-     * no existe o el valor no es numérico, usa el de configuración.
-     */
-    private BigDecimal gratisDesde() {
-        String valor = siteConfigService.obtener(CLAVE_GRATIS_DESDE,
-                gratisDesdeRespaldo == null ? "0" : gratisDesdeRespaldo.toPlainString());
+    private BigDecimal montoConfigurado(String clave, String respaldo) {
+        String valor = siteConfigService.obtener(clave, respaldo);
         try {
-            return new BigDecimal(valor == null ? "0" : valor.trim());
+            return new BigDecimal(valor == null || valor.isBlank() ? respaldo : valor.trim());
         } catch (NumberFormatException e) {
-            log.warn("Valor no numérico para {} en site_config: '{}'. Se usa el de configuración.", CLAVE_GRATIS_DESDE, valor);
-            return gratisDesdeRespaldo == null ? BigDecimal.ZERO : gratisDesdeRespaldo;
+            log.warn("Valor no numérico para {} en site_config: '{}'. Se usa el de configuración.", clave, valor);
+            return new BigDecimal(respaldo);
         }
+    }
+
+    /** Umbral de envío gratis vigente. Fuente única: site_config (DB). */
+    public BigDecimal gratisDesde() {
+        String respaldo = gratisDesdeRespaldo == null ? "0" : gratisDesdeRespaldo.toPlainString();
+        return montoConfigurado(CLAVE_GRATIS_DESDE, respaldo);
+    }
+
+    /** Tarifa plana vigente. Fuente única: site_config (DB), la fija el ADMIN. */
+    public BigDecimal tarifaPlana() {
+        String respaldo = tarifaPlanaRespaldo == null ? "0" : tarifaPlanaRespaldo.toPlainString();
+        return montoConfigurado(CLAVE_TARIFA_PLANA, respaldo);
     }
 
     @Override
@@ -61,7 +70,7 @@ public class EnvioServiceImpl implements EnvioService {
                 && subtotalItems != null && subtotalItems.compareTo(gratisDesde) >= 0) {
             return BigDecimal.ZERO;
         }
-        return tarifaPlana == null ? BigDecimal.ZERO : tarifaPlana;
+        return tarifaPlana();
     }
 
     @Override

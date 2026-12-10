@@ -96,6 +96,22 @@ public class Promocion {
     @Column(length = 20)
     private TipoClima clima;
 
+    /**
+     * Categoría de etiqueta del alcance por etiqueta (Ambiente, Cuidado, Tamaño,
+     * Luz, Clima, Tipo de planta, Tipo de maceta, etc.). Solo aplica a los
+     * alcances PLANTAS, MACETAS, SOPORTES y SUSTRATOS.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "etiqueta_categoria", length = 30)
+    private CategoriaEtiqueta etiquetaCategoria;
+
+    /**
+     * Valor concreto de la etiqueta (por ejemplo INTERIOR, PLASTICO u ORGANICO).
+     * Se guarda el nombre del enum correspondiente a la categoría de etiqueta.
+     */
+    @Column(name = "etiqueta_valor", length = 40)
+    private String etiquetaValor;
+
     @ManyToMany
     @JoinTable(
             name = "promocion_plantas",

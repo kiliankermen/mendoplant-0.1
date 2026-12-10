@@ -10,6 +10,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.HtmlUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,7 @@ public class HomeController {
     private final CategoryService categoryService;
     private final PromocionService promocionService;
     private final SiteConfigService siteConfigService;
+    private final HomeEditorService homeEditorService;
     private final FiltrosResumenUtil filtrosResumenUtil;
     private final GruposMultiplesBuilder gruposMultiplesBuilder;
 
@@ -54,6 +56,9 @@ public class HomeController {
 
         boolean buscadorActivo = tieneFiltrosBuscador(filtro);
         boolean promoActivo = esPromoValida(promo);
+        if (promoActivo && "combos".equals(promo)) {
+            filtro.setIncluirCombos(true);
+        }
 
         // La portada muestra por defecto la categoría "Plantas" SOLO cuando no hay
         // ninguna búsqueda/filtro ni promo activa. Si el usuario busca por texto
@@ -102,19 +107,78 @@ public class HomeController {
 
         // Secciones de la portada
         model.addAttribute("secciones", armarSecciones());
+        model.addAttribute("homeTextos", homeEditorService.textos());
+        model.addAttribute("backgroundUrl", homeEditorService.fondoActual());
+        model.addAttribute("modoEdicion", false);
 
         return "home";
     }
 
     @GetMapping("/terminos")
     public String terminos(Model model) {
-        model.addAttribute("terminos", siteConfigService.obtener("TERMS_CONDITIONS", ""));
+        String texto = siteConfigService.obtener("TERMS_CONDITIONS", "");
+        model.addAttribute("terminos", texto == null ? "" : texto);
+        model.addAttribute("bloques", parsearTerminos(texto));
         return "terminos";
     }
 
-    @GetMapping("/error/403")
-    public String error403() {
-        return "error/403";
+    @GetMapping("/privacidad")
+    public String privacidad() {
+        return "privacidad";
+    }
+
+    @GetMapping("/datos-empresa")
+    public String datosEmpresa() {
+        return "datos-empresa";
+    }
+
+    private List<TerminosBloque> parsearTerminos(String texto) {
+        List<TerminosBloque> bloques = new ArrayList<>();
+        List<String> items = new ArrayList<>();
+        if (texto == null || texto.isBlank()) {
+            return bloques;
+        }
+        for (String linea : texto.replace("\r\n", "\n").replace("\r", "\n").split("\n")) {
+            String limpia = linea.trim();
+            if (limpia.isEmpty()) {
+                continue;
+            }
+            if (limpia.startsWith("- ")) {
+                items.add(formatearInline(limpia.substring(2).trim()));
+                continue;
+            }
+            volcarLista(bloques, items);
+            if (limpia.startsWith("### ")) {
+                bloques.add(new TerminosBloque("subtitulo", formatearInline(limpia.substring(4).trim())));
+            } else if (limpia.startsWith("## ")) {
+                bloques.add(new TerminosBloque("titulo", formatearInline(limpia.substring(3).trim())));
+            } else {
+                bloques.add(new TerminosBloque("parrafo", formatearInline(limpia)));
+            }
+        }
+        volcarLista(bloques, items);
+        return bloques;
+    }
+
+    private void volcarLista(List<TerminosBloque> bloques, List<String> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        String html = items.stream().map(item -> "<li>" + item + "</li>").reduce("", String::concat);
+        bloques.add(new TerminosBloque("lista", html));
+        items.clear();
+    }
+
+    private String formatearInline(String texto) {
+        String seguro = HtmlUtils.htmlEscape(texto)
+                .replace("http://localhost:8080/", "https://plantfinder/")
+                .replaceAll("\\*\\*(.+?)\\*\\*", "<strong>$1</strong>")
+                .replaceAll("\\[([^\\]]+)\\]\\((https?://[^\\s)]+)\\)",
+                        "<a href=\"$2\" target=\"_blank\" rel=\"noopener noreferrer\">$1</a>");
+        return seguro;
+    }
+
+    public record TerminosBloque(String tipo, String texto) {
     }
 
     private void aplicarSeccion(String seccion, PlantFilterDTO filtro) {
@@ -130,23 +194,13 @@ public class HomeController {
     }
 
     private List<SeccionCatalogoDTO> armarSecciones() {
-        List<SeccionCatalogoDTO> secciones = new ArrayList<>();
-        secciones.add(new SeccionCatalogoDTO("Plantas de interior", plantService.buscarPorAmbiente(Ambiente.INTERIOR)));
-        secciones.add(new SeccionCatalogoDTO("Plantas de exterior", plantService.buscarPorAmbiente(Ambiente.EXTERIOR)));
-
-        TipoPlanta[] orden = {
-                TipoPlanta.CACTUS, TipoPlanta.SUCULENTA, TipoPlanta.HELECHO,
-                TipoPlanta.FLOR, TipoPlanta.ARBOL, TipoPlanta.ENREDADERA,
-                TipoPlanta.PALMERA, TipoPlanta.ORQUIDEA, TipoPlanta.AROMATICA,
-                TipoPlanta.TREBOL, TipoPlanta.ARBUSTO, TipoPlanta.TROPICAL
-        };
-        for (TipoPlanta tipo : orden) {
-            List<Plant> plantas = plantService.buscarPorTipoPlanta(tipo);
-            if (!plantas.isEmpty()) {
-                secciones.add(new SeccionCatalogoDTO(detalleTexto(tipo), plantas));
-            }
-        }
-        return secciones;
+        return homeEditorService.categoriasCarrusel().stream()
+                .map(categoria -> SeccionCatalogoDTO.builder()
+                        .id(categoria.getId())
+                        .titulo(categoria.getNombre())
+                        .plantas(categoria.getPlantas())
+                        .build())
+                .toList();
     }
 
     private boolean tieneFiltrosBuscador(PlantFilterDTO filtro) {
@@ -185,20 +239,4 @@ public class HomeController {
         return partes.isEmpty() ? "filtros aplicados" : String.join(", ", partes);
     }
 
-    private String detalleTexto(TipoPlanta tipo) {
-        return switch (tipo) {
-            case SUCULENTA -> "Suculentas";
-            case CACTUS -> "Cactus";
-            case HELECHO -> "Helechos";
-            case FLOR -> "Flores";
-            case TREBOL -> "Tréboles";
-            case ARBOL -> "Árboles";
-            case ARBUSTO -> "Arbustos";
-            case ENREDADERA -> "Enredaderas";
-            case PALMERA -> "Palmeras";
-            case ORQUIDEA -> "Orquídeas";
-            case AROMATICA -> "Aromáticas y hierbas";
-            case TROPICAL -> "Tropicales";
-        };
-    }
 }

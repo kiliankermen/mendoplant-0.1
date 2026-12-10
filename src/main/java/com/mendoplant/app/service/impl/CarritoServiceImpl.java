@@ -113,8 +113,9 @@ public class CarritoServiceImpl implements CarritoService {
         if (actual == null) {
             return;
         }
-        // El mínimo es 1: el botón "-" nunca elimina el ítem (para eso está quitar)
-        if (actual > 1) {
+        if (actual <= 1) {
+            items.remove(plantId);
+        } else {
             items.put(plantId, actual - 1);
         }
         sincronizarDb();

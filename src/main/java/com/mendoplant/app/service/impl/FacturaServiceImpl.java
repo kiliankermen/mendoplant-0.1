@@ -32,7 +32,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class FacturaServiceImpl implements FacturaService {
 
-    private static final BigDecimal IVA = new BigDecimal("0.21");
     private static final BigDecimal BASE_POR_IVA = new BigDecimal("1.21");
     private static final String ESTADO_FACTURADA = "FACTURADA";
 

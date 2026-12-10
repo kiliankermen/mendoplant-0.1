@@ -50,11 +50,7 @@ public class PlantDTO {
     /** Galería del producto (mínimo 2 al publicar desde el dashboard). */
     private List<String> imagenes = new ArrayList<>();
 
-    /**
-     * Categoría en la portada. LA ASIGNA SOLO EL ADMINISTRADOR desde
-     * /admin/plantas (las plantas destacadas de la portada). El vendedor
-     * no la elige: puede quedar null (aparece solo en el catálogo).
-     */
+    /** Categoría principal de la planta. */
     private Long categoriaId;
 
     /* Cada atributo admite varias etiquetas a la vez. */
@@ -80,4 +76,7 @@ public class PlantDTO {
     private Set<TipoPlanta> tiposPlanta = new LinkedHashSet<>();
 
     private boolean esCombo;
+
+    /** Productos que integran el combo. null = conservar los actuales. */
+    private List<Long> comboItemIds;
 }

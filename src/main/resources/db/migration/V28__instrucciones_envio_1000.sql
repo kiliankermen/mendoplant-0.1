@@ -1,0 +1,2 @@
+ALTER TABLE envios
+    MODIFY COLUMN instrucciones VARCHAR(1000) NULL;

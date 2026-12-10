@@ -20,8 +20,17 @@ public interface PlantService {
     List<Plant> destacadas();
     List<Plant> buscarPorAmbiente(Ambiente ambiente);
     List<Plant> buscarPorTipoPlanta(TipoPlanta tipoPlanta);
+
+    List<Plant> buscarRelacionados(Long plantId, int limit);
+
     List<Plant> buscarCombos();
     Plant buscarPorId(Long id);
+
+    String slugEdicion(Plant planta);
+
+    boolean tieneDescuentoCombo(Plant planta);
+
+    boolean comboTieneProductosConDescuento(Plant combo);
 
     Plant buscarPorNombreCientifico(String nombreCientifico);
 
@@ -29,10 +38,10 @@ public interface PlantService {
 
     List<Plant> buscarPorVendedor(Long vendedorId);
     Plant publicar(PlantDTO dto, Long vendedorId);
+    Plant publicarCombo(PlantDTO dto, Long vendedorId, List<Long> itemIds);
+    List<Plant> buscarItemsDelCombo(Long comboId);
     Plant actualizar(Long id, PlantDTO dto, Long vendedorId);
     void eliminar(Long id, Long vendedorId);
-    /** Asigna (o quita, si categoriaId es null) la categoría de portada de una planta. Solo admin. */
-    void cambiarCategoria(Long plantId, Long categoriaId);
     void descontarStock(Long plantId, int cantidad);
 
     void reponerStock(Long plantId, int cantidad);

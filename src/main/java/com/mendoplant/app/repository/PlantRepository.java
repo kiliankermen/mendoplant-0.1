@@ -22,20 +22,26 @@ public interface PlantRepository extends JpaRepository<Plant, Long>, JpaSpecific
     List<Plant> findTop8ByActivoTrueOrderByFechaPublicacionDesc();
     List<Plant> findByActivoTrueAndEsComboTrueOrderByFechaPublicacionDesc();
 
-    Optional<Plant> findFirstByNombreCientificoIgnoreCase(String nombreCientifico);
+    Optional<Plant> findFirstByActivoTrueAndNombreCientificoIgnoreCase(String nombreCientifico);
 
-    @Query("select p from Plant p where lower(replace(replace(p.nombreCientifico,' ','-'),'_','-')) = :slug")
+    @Query("select p from Plant p where p.activo = true "
+            + "and lower(replace(replace(p.nombreCientifico,' ','-'),'_','-')) = :slug")
     Optional<Plant> findFirstByNombreCientificoSlug(@Param("slug") String slug);
 
     /** Plantas de un ambiente (pueden tener varias etiquetas de ambiente). */
     @Query("select distinct p from Plant p join p.ambientes a "
-            + "where p.activo = true and a = :ambiente order by p.fechaPublicacion desc")
+            + "where p.activo = true and p.esCombo = false and a = :ambiente order by p.fechaPublicacion desc")
     List<Plant> buscarPorAmbiente(@Param("ambiente") Ambiente ambiente, Pageable pageable);
 
     /** Plantas de un tipo de planta (pueden tener varias etiquetas de tipo). */
     @Query("select distinct p from Plant p join p.tiposPlanta t "
-            + "where p.activo = true and t = :tipoPlanta order by p.fechaPublicacion desc")
+            + "where p.activo = true and p.esCombo = false and t = :tipoPlanta order by p.fechaPublicacion desc")
     List<Plant> buscarPorTipoPlanta(@Param("tipoPlanta") TipoPlanta tipoPlanta, Pageable pageable);
+
+    @Query("select p from Plant p where p.activo = true and p.esCombo = false and p.id <> :id "
+            + "order by case when p.categoria = (select x.categoria from Plant x where x.id = :id) then 0 else 1 end, "
+            + "p.ventas desc, p.fechaPublicacion desc")
+    List<Plant> buscarRelacionados(@Param("id") Long id, Pageable pageable);
 
     /**
      * Descuento atómico y condicional de stock (evita sobreventa bajo concurrencia):

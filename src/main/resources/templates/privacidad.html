@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Privacidad')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="mp-terms-hero">
+    <div class="container py-5">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <span class="mp-terms-icon"><i class="bi bi-shield-lock"></i></span>
+            <div>
+                <span class="badge badge-luz mb-2">Información legal</span>
+                <h1 class="mp-page-title mb-1">Política de privacidad</h1>
+                <p class="mp-terms-lead mb-0">Cómo tratamos los datos que nos compartís en Plant Finder.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container my-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <article class="mp-terms-card">
+                <div class="mp-terms-card-head">
+                    <div>
+                        <h2 class="h5 mb-1">Tratamiento de datos personales</h2>
+                        <span class="text-muted small">Plant Finder · Mendoza, Argentina</span>
+                    </div>
+                </div>
+                <div class="mp-terms-body">
+                    <h3 class="mp-terms-h2">1. Datos que recopilamos</h3>
+                    <p class="mp-terms-p">Podemos recopilar los datos que nos proporcionás al registrarte, publicar productos, realizar una compra o consultarnos: nombre, correo electrónico, teléfono, domicilio de entrega y datos necesarios para la facturación.</p>
+                    <h3 class="mp-terms-h2">2. Para qué los usamos</h3>
+                    <p class="mp-terms-p">Los datos se utilizan para gestionar cuentas, pedidos, pagos, envíos, facturas y consultas de atención al cliente. No los usamos para fines distintos de los informados sin tu consentimiento.</p>
+                    <h3 class="mp-terms-h2">3. Protección de la información</h3>
+                    <p class="mp-terms-p">Adoptamos medidas razonables para proteger la información y evitar accesos, usos o divulgaciones no autorizados. El acceso a los datos está restringido a las personas que necesitan tratarlos para las finalidades descriptas.</p>
+                    <h3 class="mp-terms-h2">4. Compartir con terceros</h3>
+                    <p class="mp-terms-p">Solo compartimos los datos necesarios con los proveedores que intervienen en el pago y la entrega de los productos, y cuando la ley lo requiere. No vendemos ni cedemos tus datos personales con fines publicitarios.</p>
+                    <h3 class="mp-terms-h2">5. Tus derechos</h3>
+                    <p class="mp-terms-p">Podés solicitar información sobre el tratamiento de tus datos y ejercer los derechos que te reconoce la Ley N.º 25.326 de Protección de los Datos Personales y sus normas complementarias.</p>
+                    <h3 class="mp-terms-h2">6. Contacto</h3>
+                    <p class="mp-terms-p">Para cualquier consulta o solicitud relacionada con tus datos personales, escribinos a <strong>plantfinder@help</strong>. También podés ver la identidad de la empresa en la sección <a th:href="@{/datos-empresa}">Datos de la empresa</a>.</p>
+                </div>
+            </article>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

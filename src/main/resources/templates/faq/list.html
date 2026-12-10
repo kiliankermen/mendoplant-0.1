@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Centro de ayuda')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="mp-terms-hero">
+    <div class="container py-5">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <span class="mp-terms-icon"><i class="bi bi-question-circle"></i></span>
+            <div>
+                <span class="badge badge-luz mb-2">Ayuda</span>
+                <h1 class="mp-page-title mb-1">Centro de ayuda</h1>
+                <p class="mp-terms-lead mb-0">Respuestas rápidas sobre tus compras, tus plantas y tu cuenta.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container my-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <article class="mp-terms-card">
+                <div class="mp-terms-card-head">
+                    <div>
+                        <h2 class="h5 mb-1">Artículos de ayuda</h2>
+                        <span class="text-muted small">Elegí un tema para ver la guía completa</span>
+                    </div>
+                </div>
+                <div class="mp-terms-body">
+                    <div th:each="articulo : ${articulos}" class="mb-4">
+                        <h3 class="mp-terms-h2 mt-0 mb-1">
+                            <a th:href="@{/faqs/{slug}(slug=${articulo.slug})}" th:text="${articulo.titulo}"></a>
+                        </h3>
+                        <p class="mp-terms-p mb-0" th:text="${articulo.resumen}"></p>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

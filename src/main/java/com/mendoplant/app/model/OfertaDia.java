@@ -20,12 +20,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Oferta del día rotativa: una planta destacada por día de la semana con su
- * porcentaje de descuento. Dia de semana ISO (1=lunes .. 7=domingo), único.
+ * Oferta del día rotativa: plantas destacadas por día de la semana con su
+ * porcentaje de descuento. Día de semana ISO (1=lunes .. 7=domingo).
  * El ADMIN decide qué planta toca cada día y con qué descuento.
  */
 @Entity
-@Table(name = "ofertas_dia")
+@Table(name = "ofertas_dia", uniqueConstraints = @UniqueConstraint(name = "uq_ofertas_dia_planta", columnNames = {"dia_semana", "planta_id"}))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -40,13 +40,17 @@ public class OfertaDia {
     @NotNull(message = "El día de la semana es obligatorio")
     @Min(value = 1, message = "Día inválido (1=lunes)")
     @Max(value = 7, message = "Día inválido (7=domingo)")
-    @Column(name = "dia_semana", nullable = false, unique = true)
+    @Column(name = "dia_semana", nullable = false)
     private Integer diaSemana;
 
     @NotNull(message = "Debés elegir la planta de la oferta")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "planta_id", nullable = false)
     private Plant planta;
+
+    @Column(name = "orden", nullable = false)
+    @Builder.Default
+    private Integer orden = 0;
 
     @NotNull(message = "El porcentaje de descuento es obligatorio")
     @DecimalMin(value = "1", message = "El porcentaje debe ser mayor o igual a 1")

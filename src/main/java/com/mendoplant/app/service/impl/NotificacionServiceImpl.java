@@ -9,7 +9,6 @@ import com.mendoplant.app.repository.NotificacionRepository;
 import com.mendoplant.app.repository.UserRepository;
 import com.mendoplant.app.service.NotificacionService;
 import com.mendoplant.app.service.PromocionService;
-import com.mendoplant.app.service.WishlistService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;

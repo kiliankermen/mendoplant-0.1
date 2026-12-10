@@ -63,7 +63,7 @@ public class Envio {
     @Column(nullable = false, length = 60)
     private String provincia;
 
-    @Column(length = 300)
+    @Column(length = 1000)
     private String instrucciones;
 
     /** Costo del envío. Ya está incluido en Order.total. */

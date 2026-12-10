@@ -20,6 +20,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -83,7 +84,7 @@ public class TiendaController {
                             @RequestParam(name = "page", defaultValue = "1") int page,
                             Model model) {
         Category cat = resolverCategoria(categoria);
-        filtro.setCategoriaId(cat.getId());
+        aplicarFamiliaCategoria(filtro, cat);
 
         String slug = cat.getNombre().toLowerCase();
         model.addAttribute("categoriaSlug", slug);
@@ -105,7 +106,7 @@ public class TiendaController {
                                      @RequestParam(name = "page", defaultValue = "1") int page,
                                      Model model) {
         Category cat = resolverCategoria(categoria);
-        filtro.setCategoriaId(cat.getId());
+        aplicarFamiliaCategoria(filtro, cat);
 
         String slug = cat.getNombre().toLowerCase();
         cargarResultado(model, "/tienda/" + slug, cat.getNombre(), filtro, page);
@@ -118,6 +119,12 @@ public class TiendaController {
                 .filter(c -> c.getNombre().equalsIgnoreCase(categoria))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Categoría no encontrada: " + categoria));
+    }
+
+    /** Mantiene categoriaId para título/enlaces y usa la familia real para consultar. */
+    private void aplicarFamiliaCategoria(PlantFilterDTO filtro, Category cat) {
+        filtro.setCategoriaId(cat.getId());
+        filtro.setCategoriaIds(new LinkedHashSet<>(categoryService.idsFamilia(cat.getNombre())));
     }
 
     /**
@@ -215,6 +222,9 @@ public class TiendaController {
             }
             if (filtro.getModoFiltro() != null && !filtro.getModoFiltro().isBlank()) {
                 b.queryParam("modoFiltro", filtro.getModoFiltro());
+            }
+            if (filtro.isCategoriasAcumulables()) {
+                b.queryParam("categoriasAcumulables", true);
             }
         }
         b.queryParam("page", pagina);

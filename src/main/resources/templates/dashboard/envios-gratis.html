@@ -26,14 +26,18 @@
                         <span class="text-muted small">Monto actual para envío gratis</span>
                         <h2 class="mb-0" th:text="'$' + ${envioGratisDesde}">$90000</h2>
                     </div>
-                    <button type="button" class="btn btn-mp ms-auto" data-bs-toggle="modal"
+                    <div class="ms-auto text-end">
+                        <span class="text-muted small">Costo de envío</span>
+                        <h4 class="mb-0" th:text="'$' + ${envioTarifaPlana}">$5000</h4>
+                    </div>
+                    <button type="button" class="btn btn-mp ms-3" data-bs-toggle="modal"
                             data-bs-target="#mpEnvioGratisModal">
-                        <i class="bi bi-pencil-square me-1"></i>Modificar monto
+                        <i class="bi bi-pencil-square me-1"></i>Modificar valores
                     </button>
                 </div>
                 <p class="text-muted small mt-3 mb-0">
-                    Este valor se guarda en la configuración del sitio (site_config) y se usa en el
-                    carrito y el checkout para calcular el envío.
+                    Estos valores se guardan en la configuración del sitio (site_config) y se usan en
+                    el carrito y el checkout para calcular el envío.
                 </p>
             </section>
         </main>
@@ -45,7 +49,7 @@
         <div class="modal-content">
             <form th:action="@{/dashboard/promociones/envios-gratis}" method="post">
                 <div class="modal-header">
-                    <h5 class="modal-title">Modificar envío gratis</h5>
+                    <h5 class="modal-title">Modificar configuración de envíos</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
@@ -55,8 +59,14 @@
                         <input type="number" id="mpMontoEnvio" name="monto" class="form-control"
                                min="0" step="100" required th:value="${envioGratisDesde}"/>
                     </div>
+                    <label class="form-label mt-3" for="mpTarifaEnvio">Costo de envío</label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text">$</span>
+                        <input type="number" id="mpTarifaEnvio" name="tarifa" class="form-control"
+                               min="0" step="100" required th:value="${envioTarifaPlana}"/>
+                    </div>
                     <p class="text-muted small mt-2 mb-0">
-                        Las compras mayores a este monto no pagan envío.
+                        Las compras que superen el monto no pagan envío; las demás abonan el costo indicado.
                     </p>
                 </div>
                 <div class="modal-footer">

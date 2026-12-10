@@ -5,6 +5,7 @@ import com.mendoplant.app.dto.CheckoutItemDTO;
 import com.mendoplant.app.dto.EnvioDTO;
 import com.mendoplant.app.model.EstadoOrden;
 import com.mendoplant.app.model.Order;
+import com.mendoplant.app.model.Plant;
 import com.mendoplant.app.security.UserPrincipal;
 import com.mendoplant.app.service.*;
 import jakarta.validation.Valid;
@@ -31,6 +32,7 @@ public class OrderController {
 
     private final OrderService orderService;
     private final PlantService plantService;
+    private final PromocionService promocionService;
     private final PagoService pagoService;
     private final EnvioService envioService;
     private final FacturaService facturaService;
@@ -42,9 +44,11 @@ public class OrderController {
 
     @GetMapping("/comprar/{plantId}")
     public String formularioCompraDirecta(@PathVariable Long plantId, Model model) {
+        var planta = plantService.buscarPorId(plantId);
         model.addAttribute("modo", "directa");
-        model.addAttribute("planta", plantService.buscarPorId(plantId));
-        cargarCheckoutBase(model, new EnvioDTO(), "/ordenes/comprar/" + plantId);
+        model.addAttribute("planta", planta);
+        cargarCheckoutBase(model, new EnvioDTO(), "/ordenes/comprar/" + plantId,
+                promocionService.precioConDescuento(planta));
         return "orders/checkout";
     }
 
@@ -54,12 +58,14 @@ public class OrderController {
                                          BindingResult result, @AuthenticationPrincipal UserPrincipal principal,
                                          Model model) {
         if (result.hasErrors() || cantidad <= 0) {
+            var planta = plantService.buscarPorId(plantId);
             model.addAttribute("modo", "directa");
-            model.addAttribute("planta", plantService.buscarPorId(plantId));
+            model.addAttribute("planta", planta);
             if (result.hasErrors()) {
                 model.addAttribute("error", result.getAllErrors().get(0).getDefaultMessage());
             }
-            cargarCheckoutBase(model, envioDto, "/ordenes/comprar/" + plantId);
+            cargarCheckoutBase(model, envioDto, "/ordenes/comprar/" + plantId,
+                    subtotalDirecta(planta, cantidad));
             return "orders/checkout";
         }
         try {
@@ -68,9 +74,11 @@ public class OrderController {
             envioService.crearEnvio(orden, envioDto);
             return redirigirAPago(orden);
         } catch (RuntimeException ex) {
+            var planta = plantService.buscarPorId(plantId);
             model.addAttribute("modo", "directa");
-            model.addAttribute("planta", plantService.buscarPorId(plantId));
-            cargarCheckoutBase(model, envioDto, "/ordenes/comprar/" + plantId);
+            model.addAttribute("planta", planta);
+            cargarCheckoutBase(model, envioDto, "/ordenes/comprar/" + plantId,
+                    subtotalDirecta(planta, cantidad));
             model.addAttribute("error", ex.getMessage());
             return "orders/checkout";
         }
@@ -84,8 +92,7 @@ public class OrderController {
         BigDecimal subtotal = carritoService.total();
         model.addAttribute("modo", "carrito");
         model.addAttribute("items", carritoService.items());
-        model.addAttribute("subtotal", subtotal);
-        cargarCheckoutBase(model, new EnvioDTO(), "/ordenes/checkout");
+        cargarCheckoutBase(model, new EnvioDTO(), "/ordenes/checkout", subtotal);
         return "orders/checkout";
     }
 
@@ -94,11 +101,11 @@ public class OrderController {
                                            BindingResult result, @AuthenticationPrincipal UserPrincipal principal,
                                            Model model) {
         List<CarritoItemDTO> items = carritoService.items();
+        BigDecimal subtotal = carritoService.total();
         if (result.hasErrors()) {
             model.addAttribute("modo", "carrito");
             model.addAttribute("items", items);
-            model.addAttribute("subtotal", carritoService.total());
-            cargarCheckoutBase(model, envioDto, "/ordenes/checkout");
+            cargarCheckoutBase(model, envioDto, "/ordenes/checkout", subtotal);
             return "orders/checkout";
         }
         try {
@@ -112,8 +119,7 @@ public class OrderController {
         } catch (RuntimeException ex) {
             model.addAttribute("modo", "carrito");
             model.addAttribute("items", items);
-            model.addAttribute("subtotal", carritoService.total());
-            cargarCheckoutBase(model, envioDto, "/ordenes/checkout");
+            cargarCheckoutBase(model, envioDto, "/ordenes/checkout", subtotal);
             model.addAttribute("error", ex.getMessage());
             return "orders/checkout";
         }
@@ -178,10 +184,21 @@ public class OrderController {
     // Utilidades
     // =====================================================================
 
-    private void cargarCheckoutBase(Model model, EnvioDTO envioDto, String accion) {
+    private void cargarCheckoutBase(Model model, EnvioDTO envioDto, String accion, BigDecimal subtotal) {
+        BigDecimal subtotalSeguro = subtotal == null ? BigDecimal.ZERO : subtotal;
+        BigDecimal costoEnvio = envioService.calcularCosto(envioDto.getProvincia(), subtotalSeguro);
         model.addAttribute("envioDto", envioDto);
         model.addAttribute("provincias", Provincias.TODAS);
         model.addAttribute("accion", accion);
+        model.addAttribute("subtotal", subtotalSeguro);
+        model.addAttribute("costoEnvio", costoEnvio);
+        model.addAttribute("totalConEnvio", subtotalSeguro.add(costoEnvio));
+    }
+
+    private BigDecimal subtotalDirecta(Plant planta, int cantidad) {
+        int cantidadValida = cantidad > 0 ? cantidad : 1;
+        return promocionService.precioConDescuento(planta)
+                .multiply(BigDecimal.valueOf(cantidadValida));
     }
 
     private String redirigirAPago(Order orden) {

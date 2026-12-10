@@ -19,6 +19,9 @@ public interface UserService {
 
     /** Guarda la foto de perfil del usuario (validando que sea una imagen) y devuelve su URL. */
     String cambiarAvatar(Long userId, org.springframework.web.multipart.MultipartFile archivo);
+
+    /** Elimina la foto de perfil del usuario para volver a la imagen por defecto. */
+    void eliminarAvatar(Long userId);
     void cambiarRol(Long userId, Role nuevoRol);
     void cambiarEstado(Long userId, boolean activo);
 }

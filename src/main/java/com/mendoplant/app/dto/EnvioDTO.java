@@ -35,6 +35,6 @@ public class EnvioDTO {
     @Size(max = 60)
     private String provincia;
 
-    @Size(max = 300)
+    @Size(max = 1000)
     private String instrucciones;
 }

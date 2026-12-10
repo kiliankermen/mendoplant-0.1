@@ -27,6 +27,8 @@ import java.util.Set;
 @AllArgsConstructor
 public class PlantFilterDTO {
     private Long categoriaId;
+    /** Categorías reales que abarca la ruta; si está vacío se usa categoriaId. */
+    private Set<Long> categoriaIds = new LinkedHashSet<>();
     private Set<Ambiente> ambientes = new LinkedHashSet<>();
     private Set<TipoClima> climas = new LinkedHashSet<>();
     private Set<NivelCuidado> nivelesCuidado = new LinkedHashSet<>();
@@ -41,4 +43,7 @@ public class PlantFilterDTO {
     private String texto;
     private String orden;
     private String modoFiltro; // INCLUYENTE (por defecto) o EXCLUYENTE
+    /** true = OR entre categorías de filtro; false = AND (comportamiento por defecto). */
+    private boolean categoriasAcumulables = false;
+    private boolean incluirCombos = false;
 }

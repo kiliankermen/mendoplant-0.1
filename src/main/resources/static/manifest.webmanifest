@@ -1,0 +1,20 @@
+{
+  "name": "MendoPlant - Plant Finder",
+  "short_name": "MendoPlant",
+  "description": "Marketplace de plantas y accesorios de Mendoza: descubrí, comprá y gestioná tus pedidos.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fafdf8",
+  "theme_color": "#1f5e2e",
+  "icons": [
+    {
+      "src": "/images/logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

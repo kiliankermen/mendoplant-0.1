@@ -5,7 +5,6 @@ import com.mendoplant.app.dto.UserRegistrationDTO;
 import com.mendoplant.app.model.User;
 import com.mendoplant.app.security.UserPrincipal;
 import com.mendoplant.app.service.UserService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -65,7 +64,6 @@ public class AuthController {
     @PostMapping("/cuenta/nombre")
     public String cambiarNombre(@AuthenticationPrincipal UserPrincipal principal,
                                 @RequestParam String nombre, Model model) {
-        User user = userService.buscarPorId(principal.getId());
         try {
             userService.cambiarNombre(principal.getId(), nombre);
             model.addAttribute("exitoNombre", "Nombre de usuario actualizado");
@@ -80,20 +78,34 @@ public class AuthController {
     @PostMapping("/cuenta/avatar")
     public String cambiarAvatar(@AuthenticationPrincipal UserPrincipal principal,
                                 @RequestParam("avatarFile") MultipartFile avatarFile, Model model) {
-        User user = userService.buscarPorId(principal.getId());
         try {
             userService.cambiarAvatar(principal.getId(), avatarFile);
             model.addAttribute("exitoAvatar", "Foto de perfil actualizada");
         } catch (RuntimeException ex) {
             model.addAttribute("errorAvatar", ex.getMessage());
         }
-        user = userService.buscarPorId(principal.getId());
+        User user = userService.buscarPorId(principal.getId());
         model.addAttribute("usuario", user);
         // El @ModelAttribute global calcula el avatar antes de este handler: lo forzamos acá
         // para que la respuesta refleje al instante la foto recién subida.
         if (user.getAvatarUrl() != null && !user.getAvatarUrl().isBlank()) {
             model.addAttribute("avatarUrl", user.getAvatarUrl());
         }
+        model.addAttribute("cambioPassword", new ChangePasswordDTO());
+        return "auth/cuenta";
+    }
+
+    @PostMapping("/cuenta/avatar/eliminar")
+    public String eliminarAvatar(@AuthenticationPrincipal UserPrincipal principal, Model model) {
+        try {
+            userService.eliminarAvatar(principal.getId());
+            model.addAttribute("exitoAvatar", "Foto de perfil eliminada");
+        } catch (RuntimeException ex) {
+            model.addAttribute("errorAvatar", ex.getMessage());
+        }
+        User user = userService.buscarPorId(principal.getId());
+        model.addAttribute("usuario", user);
+        model.addAttribute("avatarUrl", com.mendoplant.app.config.GlobalModelAdvice.AVATAR_POR_DEFECTO);
         model.addAttribute("cambioPassword", new ChangePasswordDTO());
         return "auth/cuenta";
     }

@@ -20,7 +20,7 @@
             <div class="alert alert-success" th:if="${ok}" th:text="${ok}"></div>
             <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
 
-            <form th:action="@{/dashboard/promociones/crear-combos}" method="post">
+            <form th:action="@{/dashboard/promociones/crear-combos}" method="post" enctype="multipart/form-data">
                 <section class="mp-selected-panel" aria-live="polite">
                     <div class="mp-selected-head">
                         <div>
@@ -31,6 +31,10 @@
                     </div>
                     <div class="mp-selected-list" id="mpComboSeleccionados">
                         <p class="mp-selected-empty">Todavía no seleccionaste productos.</p>
+                    </div>
+                    <div class="mp-selected-total">
+                        <span>Total por separado</span>
+                        <strong id="mpComboTotal">$0</strong>
                     </div>
                 </section>
 
@@ -48,6 +52,25 @@
                                maxlength="120" placeholder="Ej: Combo para iniciantes">
                     </div>
 
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="precioCombo" class="form-label">Precio del combo</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="precioCombo" name="precio"
+                                       min="0.01" step="0.01" placeholder="Ej: 18000" required>
+                            </div>
+                            <div class="form-text" id="mpComboPrecioAyuda">El precio debe ser al menos 10% menor al total por separado.</div>
+                            <div class="text-danger small mt-1" id="mpComboPrecioError" hidden></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="imagenCombo" class="form-label">Imagen del combo</label>
+                            <input type="file" class="form-control" id="imagenCombo" name="imagenFile"
+                                   accept="image/*" required/>
+                            <div class="form-text">Obligatoria: el combo se publica con esta imagen.</div>
+                        </div>
+                    </div>
+
                     <div class="mp-dash-search">
                         <i class="bi bi-search"></i>
                         <input type="search" id="mpBuscarCombo" class="form-control"
@@ -56,13 +79,13 @@
 
                     <div class="mp-select-grid" id="mpComboGrid" th:if="${!#lists.isEmpty(productos)}">
                         <label class="mp-select-card" th:each="p : ${productos}"
-                               th:attr="data-nombre=${p.nombreComun + ' ' + p.nombreCientifico}">
+                               th:attr="data-nombre=${p.nombreComun + ' ' + p.nombreCientifico}, data-precio=${@promocionService.precioConDescuento(p)}">
                             <input type="checkbox" name="productos" th:value="${p.id}"/>
                             <img th:src="${@imageStorageService.imagenPlanta(p.id, p.imagenUrl)}" alt=""
                                  onerror="this.onerror=null;this.src='/images/placeholder-planta.svg'"/>
                             <span class="mp-select-check"><i class="bi bi-check-lg"></i></span>
                             <strong class="mp-select-name" th:text="${p.nombreComun}">Producto</strong>
-                            <span class="text-muted small mp-select-price" th:text="'$' + ${p.precio}">$0</span>
+                            <span class="text-muted small mp-select-price" th:text="'$' + ${@promocionService.precioConDescuento(p)}">$0</span>
                             <span class="text-muted small" th:text="${p.stock} + ' disponibles'">0</span>
                         </label>
                     </div>
@@ -73,8 +96,8 @@
                         No tenés productos disponibles para combinar.
                     </p>
                     <p class="text-muted small mt-3 mb-0">
-                        Seleccioná al menos 2 productos. El combo se publica con la suma de los precios
-                        y el menor stock de los productos elegidos.
+                        Seleccioná al menos 2 productos, cargá una imagen y definí un precio con un descuento
+                        de al menos 10% sobre el total por separado. El stock del combo será el menor de los productos elegidos.
                     </p>
                 </section>
             </form>
@@ -115,6 +138,10 @@
         const sinResultados = document.getElementById('mpComboSinResultados');
         const listaSeleccionados = document.getElementById('mpComboSeleccionados');
         const contador = document.getElementById('mpComboCount');
+        const totalEl = document.getElementById('mpComboTotal');
+        const precioInput = document.getElementById('precioCombo');
+        const ayudaPrecio = document.getElementById('mpComboPrecioAyuda');
+        const errorPrecio = document.getElementById('mpComboPrecioError');
 
         function normalizar(texto) {
             return (texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -122,6 +149,45 @@
 
         function marcados() {
             return grid ? Array.from(grid.querySelectorAll('input[name="productos"]:checked')) : [];
+        }
+
+        function precioDe(input) {
+            const carta = input.closest('.mp-select-card');
+            return Number(carta ? carta.dataset.precio : 0) || 0;
+        }
+
+        function totalSeparado() {
+            return marcados().reduce((suma, input) => suma + precioDe(input), 0);
+        }
+
+        function formatear(valor) {
+            return new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor);
+        }
+
+        function validarPrecio() {
+            const total = totalSeparado();
+            const precio = Number(precioInput.value);
+            totalEl.textContent = '$' + formatear(total);
+
+            let mensaje = '';
+            if (total <= 0) {
+                mensaje = 'Seleccioná al menos 2 productos para calcular el precio.';
+            } else if (!precio || precio <= 0) {
+                mensaje = 'Ingresá un precio mayor a 0.';
+            } else if (precio >= total) {
+                mensaje = 'El precio debe ser menor al total por separado ($' + formatear(total) + ').';
+            } else if (precio > total * 0.9) {
+                mensaje = 'El descuento debe ser de al menos 10% (precio máximo $' + formatear(total * 0.9) + ').';
+            }
+
+            precioInput.max = total > 0 ? (total * 0.9).toFixed(2) : '';
+            ayudaPrecio.textContent = total > 0
+                ? 'Precio máximo $' + formatear(total * 0.9) + ' (10% de descuento sobre el total por separado).'
+                : 'El precio debe ser al menos 10% menor al total por separado.';
+            errorPrecio.textContent = mensaje;
+            errorPrecio.hidden = !mensaje;
+            precioInput.setCustomValidity(mensaje);
+            return !mensaje;
         }
 
         function renderSeleccionados() {
@@ -140,6 +206,7 @@
                 vacio.textContent = 'Todavía no seleccionaste productos.';
                 listaSeleccionados.appendChild(vacio);
                 filtrar();
+                validarPrecio();
                 return;
             }
             seleccionados.forEach(input => {
@@ -176,6 +243,7 @@
                 listaSeleccionados.appendChild(item);
             });
             filtrar();
+            validarPrecio();
         }
 
         function filtrar() {
@@ -198,11 +266,17 @@
             });
         }
         buscador.addEventListener('input', filtrar);
+        precioInput.addEventListener('input', validarPrecio);
 
         form.addEventListener('submit', function (e) {
             if (marcados().length < 2) {
                 e.preventDefault();
                 alert('Seleccioná al menos 2 productos para crear el combo.');
+                return;
+            }
+            if (!validarPrecio()) {
+                e.preventDefault();
+                precioInput.focus();
             }
         });
 

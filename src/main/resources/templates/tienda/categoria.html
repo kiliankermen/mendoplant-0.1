@@ -129,6 +129,15 @@
                     <span>Filtros acumulables</span>
                 </label>
 
+                <label class="mp-toggle-check" id="mpToggleCategoriasLabel" for="mpToggleCategorias"
+                       th:classappend="${filtro.categoriasAcumulables} ? 'on'">
+                    <input type="checkbox" id="mpToggleCategorias" class="visually-hidden"
+                           th:checked="${filtro.categoriasAcumulables}"/>
+                    <i class="bi bi-square"></i>
+                    <i class="bi bi-check-square-fill"></i>
+                    <span>Categorías incluyentes</span>
+                </label>
+
                 <div class="mp-filtro-modo" id="mpFiltroModo" hidden>
                     <div class="mp-filtro-modo-titulo">Modo de filtro</div>
                     <label class="mp-toggle-radio">
@@ -196,15 +205,24 @@
                                 <span>Filtros acumulables</span>
                             </label>
 
+                            <label class="mp-toggle-check mp-toggle-check-movil" id="mpToggleCategoriasLabelMovil"
+                                   th:classappend="${filtro.categoriasAcumulables} ? 'on'">
+                                <input type="checkbox" class="mp-toggle-categorias-movil visually-hidden"
+                                       th:checked="${filtro.categoriasAcumulables}"/>
+                                <i class="bi bi-square"></i>
+                                <i class="bi bi-check-square-fill"></i>
+                                <span>Categorías incluyentes</span>
+                            </label>
+
                             <div class="mp-filtro-modo mp-filtro-modo-movil" hidden>
                                 <div class="mp-filtro-modo-titulo">Modo de filtro</div>
                                 <label class="mp-toggle-radio">
-                                    <input type="radio" name="modoFiltro" value="INCLUYENTE"
+                                    <input type="radio" name="modoFiltroMovil" value="INCLUYENTE"
                                            th:checked="${filtro.modoFiltro == null or filtro.modoFiltro == 'INCLUYENTE'}">
                                     <span>Incluyente</span>
                                 </label>
                                 <label class="mp-toggle-radio">
-                                    <input type="radio" name="modoFiltro" value="EXCLUYENTE"
+                                    <input type="radio" name="modoFiltroMovil" value="EXCLUYENTE"
                                            th:checked="${filtro.modoFiltro == 'EXCLUYENTE'}">
                                     <span>Excluyente</span>
                                 </label>

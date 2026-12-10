@@ -38,8 +38,8 @@ public class WebConfig implements WebMvcConfigurer {
     @Bean
     public FilterRegistrationBean<MultipartFilter> multipartFilterRegistration() {
         FilterRegistrationBean<MultipartFilter> registro = new FilterRegistrationBean<>(new MultipartFilter());
-        registro.setOrder(Ordered.HIGHEST_PRECEDENCE);
-        registro.addUrlPatterns("/dashboard/publicar-*", "/plantas/editar/*");
+        registro.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+        registro.addUrlPatterns("/dashboard/publicar-*", "/plantas/editar/*", "/editar/inicio", "/editar/inicio/*");
         return registro;
     }
 }

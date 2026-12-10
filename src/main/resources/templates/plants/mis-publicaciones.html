@@ -23,7 +23,7 @@
             </td>
             <td>
                 <a th:href="@{/plantas/{slug}(slug=${#strings.toLowerCase(#strings.replace(#strings.replace(p.nombreCientifico,' ','-'),'_','-'))})}" class="btn btn-sm btn-outline-secondary">Ver</a>
-                <a th:href="@{/plantas/editar/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary">Editar</a>
+                <a th:href="@{/plantas/editar/{tipo}/{id}(tipo=${@plantService.slugEdicion(p)}, id=${p.id})}" class="btn btn-sm btn-outline-primary">Editar</a>
                 <form th:action="@{/plantas/eliminar/{id}(id=${p.id})}" method="post" class="d-inline">
                     <button type="submit" class="btn btn-sm btn-outline-danger"
                             onclick="return confirm('¿Retirar esta publicación?')">Retirar</button>

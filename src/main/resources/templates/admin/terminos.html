@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Términos y condiciones')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container my-4" style="max-width: 760px;">
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+        <div>
+            <h1 class="mb-1">Términos y condiciones</h1>
+            <p class="text-muted mb-0">
+                Este contenido se publica en
+                <a th:href="@{/terminos}" target="_blank" rel="noopener">/terminos</a>.
+            </p>
+        </div>
+        <a th:href="@{/admin}" class="btn btn-outline-success">
+            Volver al panel
+        </a>
+    </div>
+
+    <form th:action="@{/admin/terminos}" method="post" class="card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <label for="terminos" class="form-label mb-0">Contenido</label>
+                <a th:href="@{/terminos}" class="small text-decoration-none" target="_blank" rel="noopener">Ver página pública</a>
+            </div>
+            <textarea id="terminos" name="terminos" class="form-control" rows="18" th:text="${terminos}"></textarea>
+            <div class="form-text mt-2">
+                Formato: <code>## Título</code>, <code>### Subtítulo</code>, <code>- elemento de lista</code>
+                y texto normal para párrafos. Podés usar <code>**negrita**</code> y enlaces con
+                <code>[texto](https://url)</code>.
+            </div>
+            <button type="submit" class="btn btn-success mt-3">Guardar cambios</button>
+        </div>
+    </form>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

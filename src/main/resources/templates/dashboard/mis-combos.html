@@ -13,7 +13,7 @@
                 <div>
                     <h1>Mis combos</h1>
                     <p class="text-muted mb-0">
-                        <span th:text="${totalPublicaciones}">0</span> publicaciones, separadas por tipo de producto.
+                        <span id="mpTotalPublicaciones" th:text="${totalPublicaciones}">0</span> publicaciones, separadas por tipo de producto.
                     </p>
                 </div>
                 <a th:href="@{/dashboard/publicar-planta}" class="btn btn-mp">
@@ -48,7 +48,7 @@
                                          onerror="this.onerror=null;this.src='/images/placeholder-planta.svg'"/>
                                     <div>
                                         <strong th:text="${p.nombreComun}">Nombre</strong>
-                                        <small class="text-muted d-block" th:text="${p.nombreCientifico}">Científico</small>
+                                        <small class="text-muted d-block" th:if="${!p.esCombo}" th:text="${p.nombreCientifico}">Científico</small>
                                     </div>
                                 </div>
                             </td>
@@ -62,7 +62,7 @@
                             <td class="text-end">
                                 <a th:href="@{/plantas/{slug}(slug=${#strings.toLowerCase(#strings.replace(#strings.replace(p.nombreCientifico,' ','-'),'_','-'))})}"
                                    class="btn btn-sm btn-outline-secondary">Ver</a>
-                                <a th:href="@{/plantas/editar/{id}(id=${p.id})}"
+                                <a th:href="@{/plantas/editar/{tipo}/{id}(tipo=${@plantService.slugEdicion(p)}, id=${p.id})}"
                                    class="btn btn-sm btn-outline-primary">Editar</a>
                                 <form th:action="@{/plantas/eliminar/{id}(id=${p.id})}" method="post" class="d-inline">
                                     <button type="submit" class="btn btn-sm btn-outline-danger"
@@ -125,12 +125,85 @@
             return;
         }
 
+        let fila = null;
+
+        function mostrarAviso(mensaje, exito) {
+            const principal = document.querySelector('.mp-dash-main');
+            if (!principal) {
+                return;
+            }
+            let aviso = document.getElementById('mpAvisoEliminacion');
+            if (!aviso) {
+                aviso = document.createElement('div');
+                aviso.id = 'mpAvisoEliminacion';
+                principal.prepend(aviso);
+            }
+            aviso.className = 'alert ' + (exito ? 'alert-success' : 'alert-danger');
+            aviso.textContent = mensaje;
+        }
+
+        function quitarFila(filaEliminada) {
+            const total = document.getElementById('mpTotalPublicaciones');
+            if (total) {
+                const actual = parseInt(total.textContent, 10);
+                if (!Number.isNaN(actual)) {
+                    total.textContent = Math.max(0, actual - 1);
+                }
+            }
+            const seccion = filaEliminada.closest('section.mp-dash-card');
+            const chip = seccion ? seccion.querySelector('.mp-dash-chip') : null;
+            if (chip) {
+                const actualChip = parseInt(chip.textContent, 10);
+                if (!Number.isNaN(actualChip)) {
+                    chip.textContent = Math.max(0, actualChip - 1) + ' productos';
+                }
+            }
+            const cuerpo = filaEliminada.closest('tbody');
+            filaEliminada.remove();
+            if (cuerpo && cuerpo.children.length === 0 && seccion) {
+                seccion.remove();
+            }
+        }
+
         modal.addEventListener('show.bs.modal', function (event) {
             const boton = event.relatedTarget;
+            fila = boton ? boton.closest('tr') : null;
             const id = (boton && boton.dataset) ? boton.dataset.id : '';
             const nombre = (boton && boton.dataset) ? boton.dataset.nombre : '';
             texto.textContent = '¿Deseas eliminar "' + (nombre || 'esta publicación') + '" de tu lista?';
             form.setAttribute('action', modal.dataset.base + '/' + id);
+        });
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            const botonEnviar = form.querySelector('button[type="submit"]');
+            if (botonEnviar) {
+                botonEnviar.disabled = true;
+            }
+            fetch(form.getAttribute('action'), {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {'X-Requested-With': 'Fetch'}
+            }).then(function (respuesta) {
+                if (!respuesta.ok) {
+                    mostrarAviso('Esa publicación no pertenece a tu catálogo.', false);
+                    return;
+                }
+                if (fila) {
+                    quitarFila(fila);
+                }
+                mostrarAviso('Publicación eliminada de la lista.', true);
+                const instancia = bootstrap.Modal.getInstance(modal);
+                if (instancia) {
+                    instancia.hide();
+                }
+            }).catch(function () {
+                mostrarAviso('No se pudo eliminar la publicación.', false);
+            }).finally(function () {
+                if (botonEnviar) {
+                    botonEnviar.disabled = false;
+                }
+            });
         });
     })();
 </script>

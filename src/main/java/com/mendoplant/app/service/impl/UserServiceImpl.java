@@ -112,6 +112,19 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    public void eliminarAvatar(Long userId) {
+        User user = buscarPorId(userId);
+        String anterior = user.getAvatarUrl();
+        user.setAvatarUrl(null);
+        userRepository.save(user);
+        if (anterior != null && !anterior.isBlank()
+                && !anterior.startsWith("/uploads/no-profile-picture/")) {
+            imageStorageService.eliminar(anterior);
+        }
+    }
+
+    @Override
+    @Transactional
     public void cambiarRol(Long userId, Role nuevoRol) {
         User user = buscarPorId(userId);
         user.setRole(nuevoRol);

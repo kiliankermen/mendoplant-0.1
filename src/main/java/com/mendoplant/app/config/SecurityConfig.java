@@ -46,9 +46,10 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 // Recursos públicos
-                .requestMatchers("/", "/home", "/catalogo", "/terminos", "/css/**", "/js/**", "/images/**", "/uploads/**", "/webjars/**", "/h2-console/**", "/.well-known/**").permitAll()
+                .requestMatchers("/", "/home", "/catalogo", "/terminos", "/privacidad", "/datos-empresa", "/css/**", "/js/**", "/images/**", "/uploads/**", "/webjars/**", "/manifest.webmanifest", "/sw.js", "/.well-known/**").permitAll()
                 // Blog y guías de cuidado
                 .requestMatchers("/blog", "/blog/**").permitAll()
+                .requestMatchers("/faqs", "/faqs/**").permitAll()
                 // Webhook de Mercado Pago (público por diseño; se valida contra la API de MP)
                 .requestMatchers("/api/pagos/**").permitAll()
                 // Autenticación
@@ -68,6 +69,7 @@ public class SecurityConfig {
                 .requestMatchers("/carrito", "/carrito/agregar", "/carrito/quitar/**", "/carrito/restar/**", "/carrito/vaciar", "/carrito/menu").permitAll()
                 // Panel de administración
                 .requestMatchers("/admin/**").hasRole("ADMIN")
+                .requestMatchers("/editar/inicio", "/editar/inicio/**").hasRole("ADMIN")
                 // Requieren estar autenticado
                 .requestMatchers("/wishlist/**").authenticated()
                 .requestMatchers("/ordenes/**").authenticated()
@@ -91,10 +93,8 @@ public class SecurityConfig {
                 .maximumSessions(1)
             )
             .exceptionHandling(ex -> ex.accessDeniedPage("/error/403"))
-            // Necesario para poder usar la consola H2 embebida en un iframe durante desarrollo
             .csrf(csrf -> csrf
-                    .ignoringRequestMatchers("/h2-console/**", "/api/pagos/**"))
-            .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
+                    .ignoringRequestMatchers("/api/pagos/**"));
 
         return http.build();
     }

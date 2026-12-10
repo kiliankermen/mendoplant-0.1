@@ -1,6 +1,5 @@
 package com.mendoplant.app.controller;
 
-import com.mendoplant.app.dto.CarritoItemDTO;
 import com.mendoplant.app.service.CarritoService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -67,9 +66,14 @@ public class CarritoController {
     }
 
     @PostMapping("/restar/{plantId}")
-    public String restar(@PathVariable Long plantId) {
+    public ResponseEntity<?> restar(@PathVariable Long plantId, HttpServletRequest request) {
         carritoService.restar(plantId);
-        return "redirect:/carrito";
+        if ("fetch".equalsIgnoreCase(request.getHeader("X-Requested-With"))) {
+            return ResponseEntity.ok(datosCarrito());
+        }
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(URI.create("/carrito"))
+                .build();
     }
 
     @PostMapping("/vaciar")
